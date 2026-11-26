@@ -327,6 +327,31 @@ class ScanResultDumperTest {
     }
 
     @Test
+    fun `GIVEN wear and repeatable android compose previews WHEN scan result is dumped into custom assetsDir with default custom previews THEN scanFile finds all of them`() {
+        val customAssetsDir = Files.createTempDirectory("custom-assets-dir").toFile()
+        val scanResultFile = File(customAssetsDir, ScanResultFileName.SCAN_RESULT_DUMPER_TEST)
+        val customPreviewsFile = File(customAssetsDir, "custom_previews.json")
+
+        try {
+            ScanResultDumper()
+                .setTargetSourceSet(Classpath(MAIN))
+                .scanPackageTrees(*repeatablePreviewPackages)
+                .dumpScanResultToFileInAssets(
+                    assetsDir = customAssetsDir,
+                    scanFileName = ScanResultFileName.SCAN_RESULT_DUMPER_TEST,
+                )
+
+            assertDumpedPreviewsMatchBuildTime(
+                scanResultFile = scanResultFile,
+                customPreviewsFile = customPreviewsFile,
+                *repeatablePreviewPackages,
+            )
+        } finally {
+            customAssetsDir.deleteRecursively()
+        }
+    }
+
+    @Test
     fun `GIVEN user_dir differs from module dir WHEN using Classpath(MAIN) THEN ScanResultDumper still finds previews`() {
         val originalUserDir = System.getProperty("user.dir")
         val simulatedGradleRootDir = Files.createTempDirectory("simulated-gradle-root").toFile()
