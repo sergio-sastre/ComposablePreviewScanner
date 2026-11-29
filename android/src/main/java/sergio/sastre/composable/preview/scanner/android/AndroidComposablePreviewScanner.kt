@@ -8,6 +8,7 @@ import sergio.sastre.composable.preview.scanner.core.preview.mappers.ComposableP
 import sergio.sastre.composable.preview.scanner.core.preview.mappers.ComposablePreviewWithPreviewParameterMapper
 import sergio.sastre.composable.preview.scanner.core.scanner.ComposablePreviewScanner
 import sergio.sastre.composable.preview.scanner.core.scanner.config.classpath.previewfinder.ClasspathPreviewsFinder
+import sergio.sastre.composable.preview.scanner.core.scanresult.CustomPreviewsDefaults
 import java.lang.reflect.Method
 
 /**
@@ -21,10 +22,7 @@ class AndroidComposablePreviewScanner : ComposablePreviewScanner<AndroidPreviewI
         previewInfoMapper = AndroidComposablePreviewInfoMapper(),
         previewMapperCreator = AndroidPreviewMapperCreator(),
     ),
-    defaultPackageTreesOfCrossModuleCustomPreviews = listOf(
-        "androidx.compose.ui.tooling.preview",
-        "androidx.wear.compose.ui.tooling.preview",
-    )
+    defaultPackageTreesOfCrossModuleCustomPreviews = CustomPreviewsDefaults.PACKAGES
 ) {
 
     private class AndroidComposablePreviewInfoMapper :

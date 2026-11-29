@@ -3,12 +3,13 @@ package sergio.sastre.composable.preview.scanner.core.scanresult.dump
 import io.github.classgraph.ClassGraph
 import io.github.classgraph.ScanResult
 import sergio.sastre.composable.preview.scanner.core.scanner.config.classpath.Classpath
+import sergio.sastre.composable.preview.scanner.core.scanresult.CustomPreviewsDefaults
 import sergio.sastre.composable.preview.scanner.core.scanresult.RequiresLargeHeap
 import sergio.sastre.composable.preview.scanner.core.annotations.RequiresShowStandardStreams
 import sergio.sastre.composable.preview.scanner.core.scanresult.logger.ScanResultLogger
+import sergio.sastre.composable.preview.scanner.core.utils.assetsDirPath
 import java.io.File
 import java.io.FileNotFoundException
-import java.util.Locale
 
 /**
  * Dumps the ScanResult of the target package trees into a file.
@@ -83,8 +84,7 @@ class ScanResultDumper {
         private val scanResult: ScanResult
     ) {
 
-        private fun createDirectory(directoryName: String): File {
-            val dir = File(directoryName)
+        private fun createDirectory(dir: File): File {
             if (!dir.exists()) {
                 if (dir.mkdirs()) {
                     println("Assets Directory created: ${dir.absolutePath}")
@@ -110,46 +110,14 @@ class ScanResultDumper {
         fun dumpScanResultToFileInAssets(
             scanFileName: String,
             variantName: String = "",
-            packageTreesOfCustomPreviews: List<String> = listOf(
-                "androidx.compose.ui.tooling.preview",
-                "androidx.wear.compose.ui.tooling.preview",
-            ),
-            customPreviewsFileName: String = "custom_previews.json"
-        ): ScanResultProcessor = apply {
-            scanResultLogger.measureDumpTime {
-                val path = System.getProperty("user.dir")
-                val capitalizedVariantName =
-                    variantName.replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.ROOT) else it.toString() }
-                val directoryName = "$path/src/androidTest${capitalizedVariantName}/assets"
-                createDirectory(directoryName)
-
-                val outputScanFile = File(directoryName, scanFileName)
-                outputScanFile.bufferedWriter().use { writer ->
-                    writer.write(scanResult.toJSON())
-                }
-
-                scanResultLogger.addScanResultFileName(outputScanFile)
-
-                if (packageTreesOfCustomPreviews.isNotEmpty()) {
-                    val customPreviewsScanResult = ClassGraph()
-                        .apply {
-                            if (customPreviewsClasspath.isNotEmpty()) {
-                                overrideClasspath(customPreviewsClasspath)
-                            }
-                        }
-                        .acceptPackages(*packageTreesOfCustomPreviews.toTypedArray())
-                        .enableAnnotationInfo()
-                        .scan()
-
-                    val outputCustomPreviewsFile = File(directoryName, customPreviewsFileName)
-                    outputCustomPreviewsFile.bufferedWriter().use { writer ->
-                        writer.write(customPreviewsScanResult.toJSON())
-                    }
-                    scanResultLogger.addCustomPreviewsFileName(outputCustomPreviewsFile)
-                }
-            }
-            scanResultLogger.printFullInfoLog()
-        }
+            packageTreesOfCustomPreviews: List<String> = CustomPreviewsDefaults.PACKAGES,
+            customPreviewsFileName: String = CustomPreviewsDefaults.FILE_NAME
+        ): ScanResultProcessor = dumpScanResultToFileInAssets(
+            assetsDir = assetsDirPath(variantName),
+            scanFileName = scanFileName,
+            packageTreesOfCustomPreviews = packageTreesOfCustomPreviews,
+            customPreviewsFileName = customPreviewsFileName,
+        )
 
         /**
          * Dumps the ScanResult of the target package trees into [assetsDir],
@@ -159,14 +127,11 @@ class ScanResultDumper {
         fun dumpScanResultToFileInAssets(
             assetsDir: File,
             scanFileName: String,
-            packageTreesOfCustomPreviews: List<String> = listOf(
-                "androidx.compose.ui.tooling.preview",
-                "androidx.wear.compose.ui.tooling.preview",
-            ),
-            customPreviewsFileName: String = "custom_previews.json"
+            packageTreesOfCustomPreviews: List<String> = CustomPreviewsDefaults.PACKAGES,
+            customPreviewsFileName: String = CustomPreviewsDefaults.FILE_NAME
         ): ScanResultProcessor = apply {
             scanResultLogger.measureDumpTime {
-                createDirectory(assetsDir.absolutePath)
+                createDirectory(assetsDir)
 
                 val outputScanFile = File(assetsDir, scanFileName)
                 outputScanFile.bufferedWriter().use { writer ->
