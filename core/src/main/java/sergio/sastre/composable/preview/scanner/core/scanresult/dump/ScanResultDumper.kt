@@ -39,8 +39,11 @@ class ScanResultDumper {
 
     /**
      * Overrides the classpath used to scan `packageTreesOfCustomPreviews` when dumping scan results.
-     * Useful when running [ScanResultDumper] from a Gradle task whose runtime classpath does not
-     * include the target module's dependencies.
+     *
+     * Required when running [ScanResultDumper] from a Gradle task whose buildscript classpath does not
+     * include the target module's dependencies — even for built-in Compose and Wear multipreview
+     * annotations (e.g. `@PreviewLightDark`, `@PreviewFontScale`, `@PreviewScreenSizes`,
+     * `@WearPreviewDevices`), as well as custom preview annotations defined in other modules or libraries.
      */
     fun setCustomPreviewsClasspath(
         classpath: List<File>,

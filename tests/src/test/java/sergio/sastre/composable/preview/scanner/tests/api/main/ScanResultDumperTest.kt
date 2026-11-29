@@ -285,6 +285,40 @@ class ScanResultDumperTest {
     }
 
     @Test
+    fun `GIVEN built-in and cross-module custom previews WHEN dumping with only custom preview package THEN scanFile still finds built-in and custom previews`() {
+        val customAssetsDir = Files.createTempDirectory("custom-assets-dir").toFile()
+        val scanResultFile = File(customAssetsDir, ScanResultFileName.SCAN_RESULT_DUMPER_TEST)
+        val customPreviewsFile = File(customAssetsDir, "custom_previews.json")
+        val targetPackages = arrayOf(
+            *repeatablePreviewPackages,
+            "sergio.sastre.composable.preview.scanner.android.multiplepreviewscrossmodule",
+        )
+
+        try {
+            // WHEN
+            ScanResultDumper()
+                .setTargetSourceSet(Classpath(MAIN))
+                .scanPackageTrees(*targetPackages)
+                .dumpScanResultToFileInAssets(
+                    assetsDir = customAssetsDir,
+                    scanFileName = ScanResultFileName.SCAN_RESULT_DUMPER_TEST,
+                    packageTreesOfCustomPreviews = listOf(
+                        "sergio.sastre.composable.preview.custompreviews"
+                    )
+                )
+
+            // THEN
+            assertDumpedPreviewsMatchBuildTime(
+                scanResultFile = scanResultFile,
+                customPreviewsFile = customPreviewsFile,
+                *targetPackages,
+            )
+        } finally {
+            customAssetsDir.deleteRecursively()
+        }
+    }
+
+    @Test
     fun `GIVEN user_dir differs from module dir WHEN using Classpath(MAIN, rootDir) THEN ScanResultDumper finds all expected previews`() {
         val originalUserDir = System.getProperty("user.dir")
         val simulatedGradleRootDir = Files.createTempDirectory("simulated-gradle-root").toFile()
