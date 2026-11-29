@@ -319,6 +319,37 @@ class ScanResultDumperTest {
     }
 
     @Test
+    fun `GIVEN packageTreesOfCustomPreviews is empty WHEN dumping scan result to file in assets THEN custom_previews is not created`() {
+        val customAssetsDir = Files.createTempDirectory("custom-assets-dir").toFile()
+        val scanResultFile = File(customAssetsDir, ScanResultFileName.SCAN_RESULT_DUMPER_TEST)
+        val customPreviewsFile = File(customAssetsDir, "custom_previews.json")
+
+        try {
+            // WHEN
+            ScanResultDumper()
+                .setTargetSourceSet(Classpath(MAIN))
+                .scanPackageTrees("sergio.sastre.composable.preview.scanner.android.androidvals")
+                .dumpScanResultToFileInAssets(
+                    assetsDir = customAssetsDir,
+                    scanFileName = ScanResultFileName.SCAN_RESULT_DUMPER_TEST,
+                    packageTreesOfCustomPreviews = emptyList(),
+                )
+
+            // THEN
+            assertTrue(
+                "Expected ${scanResultFile.name} in custom assets dir (${customAssetsDir.absolutePath}), but it was not created",
+                scanResultFile.exists()
+            )
+            assertFalse(
+                "Expected custom_previews.json not to be created when packageTreesOfCustomPreviews is empty",
+                customPreviewsFile.exists()
+            )
+        } finally {
+            customAssetsDir.deleteRecursively()
+        }
+    }
+
+    @Test
     fun `GIVEN user_dir differs from module dir WHEN using Classpath(MAIN, rootDir) THEN ScanResultDumper finds all expected previews`() {
         val originalUserDir = System.getProperty("user.dir")
         val simulatedGradleRootDir = Files.createTempDirectory("simulated-gradle-root").toFile()
