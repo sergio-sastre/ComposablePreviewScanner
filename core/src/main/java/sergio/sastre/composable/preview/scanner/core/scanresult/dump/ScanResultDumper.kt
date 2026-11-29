@@ -143,13 +143,15 @@ class ScanResultDumper {
                 scanResultLogger.addScanResultFileName(outputScanFile)
 
                 if (packageTreesOfCustomPreviews.isNotEmpty()) {
+                    val effectiveCustomPreviewPackages =
+                        (CustomPreviewsDefaults.PACKAGES + packageTreesOfCustomPreviews).distinct()
                     val customPreviewsScanResult = ClassGraph()
                         .apply {
                             if (customPreviewsClasspath.isNotEmpty()) {
                                 overrideClasspath(customPreviewsClasspath)
                             }
                         }
-                        .acceptPackages(*packageTreesOfCustomPreviews.toTypedArray())
+                        .acceptPackages(*effectiveCustomPreviewPackages.toTypedArray())
                         .enableAnnotationInfo()
                         .scan()
 
