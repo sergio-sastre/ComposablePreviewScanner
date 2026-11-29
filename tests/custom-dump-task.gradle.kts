@@ -41,7 +41,7 @@ tasks.register<JavaExec>("dumpMainSourceSetScanResult") {
 
     args(
         "--spec",
-        "MAIN|sergio.sastre.composable.preview.scanner.android|scan_result_gradle_main_android.json|androidx.compose.ui.tooling.preview,sergio.sastre.composable.preview.custompreviews|custom_previews_gradle.json",
+        "MAIN|sergio.sastre.composable.preview.scanner.android|scan_result_gradle_main_android.json|sergio.sastre.composable.preview.custompreviews|custom_previews_gradle.json",
         "--spec",
         "MAIN|sergio.sastre.composable.preview.scanner.glance|scan_result_gradle_main_glance.json||custom_previews_gradle.json",
         "--spec",

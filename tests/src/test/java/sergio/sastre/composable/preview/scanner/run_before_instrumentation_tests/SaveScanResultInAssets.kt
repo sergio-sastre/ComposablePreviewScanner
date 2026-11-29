@@ -35,8 +35,7 @@ class SaveScanResultInAssets {
                 sourceSet = Classpath(SCREENSHOT_TEST),
                 packageTree = "sergio.sastre.composable.preview.scanner",
                 fileName = scanResultScreenshotTestFileName,
-                customPreviewPackages = CustomPreviewsDefaults.PACKAGES +
-                    "sergio.sastre.composable.preview.custompreviews"
+                customPreviewPackages = listOf("sergio.sastre.composable.preview.custompreviews")
             ),
             DumpSpec(
                 sourceSet = Classpath(ANDROID_TEST),
@@ -47,8 +46,7 @@ class SaveScanResultInAssets {
                 sourceSet = Classpath(MAIN),
                 packageTree = "sergio.sastre.composable.preview.scanner.android",
                 fileName = scanResultMainAndroidFileName,
-                customPreviewPackages = CustomPreviewsDefaults.PACKAGES +
-                    "sergio.sastre.composable.preview.custompreviews"
+                customPreviewPackages = listOf("sergio.sastre.composable.preview.custompreviews")
             ),
             DumpSpec(
                 sourceSet = Classpath(MAIN),
