@@ -99,13 +99,16 @@ inline fun <reified T : Annotation> ComposablePreviewWithResult<*, *>.getAnnotat
 internal object PreviewWrapperCache {
     private val cache = ConcurrentHashMap<String, Pair<Any, Method?>>()
 
-    fun getProviderAndWrapMethod(className: String): Pair<Any, Method?>? {
+    fun getProviderAndWrapMethod(
+        className: String,
+        classLoader: ClassLoader = PreviewWrapperCache::class.java.classLoader,
+    ): Pair<Any, Method?>? {
         return try {
             val cached = cache[className]
             if (cached != null) {
                 return cached
             }
-            val clazz = Class.forName(className)
+            val clazz = Class.forName(className, true, classLoader)
             val instance = clazz
                 .getDeclaredConstructor()
                 .apply { isAccessible = true }
