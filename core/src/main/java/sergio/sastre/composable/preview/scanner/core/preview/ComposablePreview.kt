@@ -108,7 +108,7 @@ internal object PreviewWrapperCache {
             if (cached != null) {
                 return cached
             }
-            val clazz = Class.forName(className, true, classLoader)
+            val clazz = classLoader.loadClass(className)
             val instance = clazz
                 .getDeclaredConstructor()
                 .apply { isAccessible = true }
