@@ -229,6 +229,7 @@ class ComposablePreviewScanningLoggerTest<T>(
     @Test
     fun `GIVEN file with previews generated WHEN scanning from file THEN outputs all scanning info except source set`() {
         val scanResultFile = testFilePath("scan_result.json")
+        scanResultFile.delete()
         Assert.assertTrue(scanResultFile.exists().not())
 
         try {
