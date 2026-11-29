@@ -7,7 +7,6 @@ import sergio.sastre.composable.preview.scanner.core.scanner.config.classpath.Cl
 import sergio.sastre.composable.preview.scanner.core.scanner.config.classpath.SourceSet.ANDROID_TEST
 import sergio.sastre.composable.preview.scanner.core.scanner.config.classpath.SourceSet.MAIN
 import sergio.sastre.composable.preview.scanner.core.scanner.config.classpath.SourceSet.SCREENSHOT_TEST
-import sergio.sastre.composable.preview.scanner.core.scanresult.CustomPreviewsDefaults
 import sergio.sastre.composable.preview.scanner.core.scanresult.dump.ScanResultDumper
 import sergio.sastre.composable.preview.scanner.core.utils.assetsFilePath
 import sergio.sastre.composable.preview.scanner.tests.api.sourcesets.MainSourceSetAndBuildTimeParityTest.AnyProvider
@@ -21,7 +20,7 @@ class SaveScanResultInAssets {
         val scanResultMainAndroidFileName = "scan_result_main_android.json"
         val scanResultMainGlanceFileName = "scan_result_main_glance.json"
         val scanResultMainWearFileName = "scan_result_main_wear.json"
-        val customPreviewsFileName = CustomPreviewsDefaults.FILE_NAME
+        val customPreviewsFileName = "custom_previews.json"
 
         data class DumpSpec(
             val sourceSet: Classpath,

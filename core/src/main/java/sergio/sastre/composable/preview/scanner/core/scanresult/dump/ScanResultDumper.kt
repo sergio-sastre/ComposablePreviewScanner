@@ -3,13 +3,18 @@ package sergio.sastre.composable.preview.scanner.core.scanresult.dump
 import io.github.classgraph.ClassGraph
 import io.github.classgraph.ScanResult
 import sergio.sastre.composable.preview.scanner.core.scanner.config.classpath.Classpath
-import sergio.sastre.composable.preview.scanner.core.scanresult.CustomPreviewsDefaults
 import sergio.sastre.composable.preview.scanner.core.scanresult.RequiresLargeHeap
 import sergio.sastre.composable.preview.scanner.core.annotations.RequiresShowStandardStreams
 import sergio.sastre.composable.preview.scanner.core.scanresult.logger.ScanResultLogger
 import sergio.sastre.composable.preview.scanner.core.utils.assetsDirPath
 import java.io.File
 import java.io.FileNotFoundException
+
+private val DEFAULT_CUSTOM_PREVIEWS_PACKAGES = listOf(
+    "androidx.compose.ui.tooling.preview",
+    "androidx.wear.compose.ui.tooling.preview",
+)
+private const val DEFAULT_CUSTOM_PREVIEWS_FILE_NAME = "custom_previews.json"
 
 /**
  * Dumps the ScanResult of the target package trees into a file.
@@ -113,8 +118,8 @@ class ScanResultDumper {
         fun dumpScanResultToFileInAssets(
             scanFileName: String,
             variantName: String = "",
-            packageTreesOfCustomPreviews: List<String> = CustomPreviewsDefaults.PACKAGES,
-            customPreviewsFileName: String = CustomPreviewsDefaults.FILE_NAME
+            packageTreesOfCustomPreviews: List<String> = DEFAULT_CUSTOM_PREVIEWS_PACKAGES,
+            customPreviewsFileName: String = DEFAULT_CUSTOM_PREVIEWS_FILE_NAME
         ): ScanResultProcessor = dumpScanResultToFileInAssets(
             assetsDir = assetsDirPath(variantName),
             scanFileName = scanFileName,
@@ -130,8 +135,8 @@ class ScanResultDumper {
         fun dumpScanResultToFileInAssets(
             assetsDir: File,
             scanFileName: String,
-            packageTreesOfCustomPreviews: List<String> = CustomPreviewsDefaults.PACKAGES,
-            customPreviewsFileName: String = CustomPreviewsDefaults.FILE_NAME
+            packageTreesOfCustomPreviews: List<String> = DEFAULT_CUSTOM_PREVIEWS_PACKAGES,
+            customPreviewsFileName: String = DEFAULT_CUSTOM_PREVIEWS_FILE_NAME
         ): ScanResultProcessor = apply {
             scanResultLogger.measureDumpTime {
                 createDirectory(assetsDir)
@@ -144,7 +149,7 @@ class ScanResultDumper {
 
                 if (packageTreesOfCustomPreviews.isNotEmpty()) {
                     val effectiveCustomPreviewPackages =
-                        (CustomPreviewsDefaults.PACKAGES + packageTreesOfCustomPreviews).distinct()
+                        (DEFAULT_CUSTOM_PREVIEWS_PACKAGES + packageTreesOfCustomPreviews).distinct()
                     val customPreviewsScanResult = ClassGraph()
                         .apply {
                             if (externalPreviewsClasspath.isNotEmpty()) {

@@ -878,14 +878,6 @@ package sergio.sastre.composable.preview.scanner.core.scanner.exceptions {
 
 package sergio.sastre.composable.preview.scanner.core.scanresult {
 
-  public final class CustomPreviewsDefaults {
-    method @InaccessibleFromKotlin public java.util.List<java.lang.String> getPACKAGES();
-    property public static String FILE_NAME;
-    property public java.util.List<java.lang.String> PACKAGES;
-    field public static final java.lang.String FILE_NAME = "custom_previews.json";
-    field public static final sergio.sastre.composable.preview.scanner.core.scanresult.CustomPreviewsDefaults INSTANCE;
-  }
-
   @kotlin.RequiresOptIn(level=kotlin.RequiresOptIn.Level.ERROR, message="Increase the heap size to mitigate OOM Exceptions. For Unit Tests, add the corresponding jvm args either in the gradle file or via command line by adding -Xmx<value> e.g. -Xmx2g. For Instrumentation Tests, add android:largeHeap = \"true\" in the application section of your androidTest manifest") public @interface RequiresLargeHeap {
   }
 
