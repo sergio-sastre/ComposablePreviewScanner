@@ -1,7 +1,6 @@
 package sergio.sastre.composable.preview.scanner.tests.api.main.screenshotid
 
 import org.junit.Assert
-import org.junit.Assume
 import org.junit.Test
 import sergio.sastre.composable.preview.scanner.android.AndroidComposablePreviewScanner
 import sergio.sastre.composable.preview.scanner.wear.WearTilePreviewScanner

@@ -1,20 +1,27 @@
 package sergio.sastre.composable.preview.scanner.tests.api.main
 
 import org.junit.Assert
-import org.junit.Assume
 import org.junit.Test
 import sergio.sastre.composable.preview.scanner.android.AndroidComposablePreviewScanner
 import sergio.sastre.composable.preview.scanner.core.scanner.config.classpath.Classpath
 import sergio.sastre.composable.preview.scanner.core.scanner.config.classpath.SourceSet
 import sergio.sastre.composable.preview.scanner.core.scanner.exceptions.CompiledClassesNotFound
 import java.io.File
+import java.util.UUID
 
 class AndroidComposablePreviewScannerSourceSetMissingTest {
+
+    private fun missingRootDir(): String =
+        File(System.getProperty("java.io.tmpdir"), "missing-classes-${UUID.randomUUID()}").absolutePath
+
     @Test
     fun `GIVEN 'screenshotTest' compiled classes do not exist WHEN target Source Set THEN throw CompiledClassesNotFound error with AGP warning`() {
-        val classpath = Classpath(SourceSet.SCREENSHOT_TEST)
+        val classpath = Classpath(
+            sourceSet = SourceSet.SCREENSHOT_TEST,
+            rootDir = missingRootDir()
+        )
         val file = File(classpath.rootDir, classpath.packagePath)
-        Assume.assumeFalse(file.exists())
+        Assert.assertFalse(file.exists())
 
         val exception = Assert.assertThrows(CompiledClassesNotFound::class.java) {
             AndroidComposablePreviewScanner()
@@ -38,9 +45,12 @@ class AndroidComposablePreviewScannerSourceSetMissingTest {
 
     @Test
     fun `GIVEN 'androidTest' compiled classes do not exist WHEN target Source Set THEN throw CompiledClassesNotFound error`() {
-        val classpath = Classpath(SourceSet.ANDROID_TEST)
+        val classpath = Classpath(
+            sourceSet = SourceSet.ANDROID_TEST,
+            rootDir = missingRootDir()
+        )
         val file = File(classpath.rootDir, classpath.packagePath)
-        Assume.assumeFalse(file.exists())
+        Assert.assertFalse(file.exists())
 
         val exception = Assert.assertThrows(CompiledClassesNotFound::class.java) {
             AndroidComposablePreviewScanner()

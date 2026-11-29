@@ -1,7 +1,8 @@
 package sergio.sastre.composable.preview.scanner.tests.api.main
 
 import org.junit.Assert.assertEquals
-import org.junit.Assume.assumeFalse
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import sergio.sastre.composable.preview.scanner.android.AndroidComposablePreviewScanner
 import sergio.sastre.composable.preview.scanner.core.scanner.config.classpath.Classpath
@@ -11,6 +12,8 @@ import sergio.sastre.composable.preview.scanner.core.scanresult.dump.ScanResultD
 import sergio.sastre.composable.preview.scanner.core.utils.assetsFilePath
 import sergio.sastre.composable.preview.scanner.core.utils.testFilePath
 import sergio.sastre.composable.preview.scanner.utils.ScanResultFileName
+import java.io.File
+import java.nio.file.Files
 
 class ScanResultDumperTest {
 
@@ -19,7 +22,7 @@ class ScanResultDumperTest {
     fun `GIVEN a scan result file doesn't exist WHEN scan result for all previews is dumped into that file THEN that file exists and contains all previews`() {
         val scanResultFile = testFilePath(ScanResultFileName.SCAN_RESULT_DUMPER_TEST)
         scanResultFile.delete()
-        assumeFalse(scanResultFile.exists())
+        assertFalse(scanResultFile.exists())
 
         try {
             ScanResultDumper()
@@ -51,7 +54,7 @@ class ScanResultDumperTest {
             variantName = "debug"
         )
         scanResultFile.delete()
-        assumeFalse(scanResultFile.exists())
+        assertFalse(scanResultFile.exists())
 
         try {
             ScanResultDumper()
@@ -79,7 +82,7 @@ class ScanResultDumperTest {
             variantName = "debug"
         )
         scanResultFile.delete()
-        assumeFalse(scanResultFile.exists())
+        assertFalse(scanResultFile.exists())
 
         try {
             ScanResultDumper()
@@ -115,7 +118,7 @@ class ScanResultDumperTest {
             variantName = "debug"
         )
         scanResultFile.delete()
-        assumeFalse(scanResultFile.exists())
+        assertFalse(scanResultFile.exists())
 
         try {
             ScanResultDumper()
@@ -147,8 +150,45 @@ class ScanResultDumperTest {
         }
     }
 
+    private val repeatablePreviewPackages = arrayOf(
+        // @PreviewFontScale, @PreviewScreenSizes, and wear subpackage (@WearPreviewDevices, @WearPreviewFontScales, @WearPreviewSmallRound, @WearPreviewLargeRound, @WearPreviewSquare)
+        "sergio.sastre.composable.preview.scanner.android.multiplepreviews",
+        // @PreviewLightDark
+        "sergio.sastre.composable.preview.scanner.android.previewwrapper",
+        // @PreviewDynamicColors (also uses @MyCustomDarkModePreview from custompreviewannotation)
+        "sergio.sastre.composable.preview.scanner.android.multiplepreviewswithpreviewparameters",
+        "sergio.sastre.composable.preview.scanner.android.custompreviewannotation",
+    )
+
+    private fun assertDumpedPreviewsMatchBuildTime(
+        scanResultFile: File,
+        customPreviewsFile: File,
+        vararg packages: String,
+    ) {
+        val expectedPreviews = AndroidComposablePreviewScanner()
+            .scanPackageTrees(*packages)
+            .getPreviews()
+
+        val previewsFromFile = AndroidComposablePreviewScanner()
+            .setTargetSourceSet(Classpath(MAIN))
+            .scanFile(
+                targetInputStream = scanResultFile.inputStream(),
+                customPreviewsInfoInputStream = customPreviewsFile.inputStream()
+            )
+            .getPreviews()
+
+        assertTrue(
+            "Expected at least one preview in ${packages.joinToString()}",
+            expectedPreviews.isNotEmpty()
+        )
+        assertEquals(
+            expectedPreviews.map { "${it.previewInfo}|${it.declaringClass}|${it.methodName}" }.sorted(),
+            previewsFromFile.map { "${it.previewInfo}|${it.declaringClass}|${it.methodName}" }.sorted()
+        )
+    }
+
     @Test
-    fun `GIVEN wear compose previews WHEN scan result is dumped with default custom previews THEN scanFile finds all of them`() {
+    fun `GIVEN wear and repeatable android compose previews WHEN scan result is dumped with default custom previews THEN scanFile finds all of them`() {
         val scanResultFile = assetsFilePath(
             fileName = ScanResultFileName.SCAN_RESULT_DUMPER_TEST,
             variantName = "debug"
@@ -159,37 +199,193 @@ class ScanResultDumperTest {
         )
         scanResultFile.delete()
         customPreviewsFile.delete()
-        assumeFalse(scanResultFile.exists())
+        assertFalse(scanResultFile.exists())
 
-        val wearPackage = "sergio.sastre.composable.preview.scanner.android.multiplepreviews.wear"
         try {
             ScanResultDumper()
                 .setTargetSourceSet(Classpath(MAIN))
-                .scanPackageTrees(wearPackage)
+                .scanPackageTrees(*repeatablePreviewPackages)
                 .dumpScanResultToFileInAssets(
                     scanFileName = ScanResultFileName.SCAN_RESULT_DUMPER_TEST,
                     variantName = "debug"
                 )
 
-            val expectedPreviews = AndroidComposablePreviewScanner()
-                .scanPackageTrees(wearPackage)
-                .getPreviews()
+            assertDumpedPreviewsMatchBuildTime(
+                scanResultFile = scanResultFile,
+                customPreviewsFile = customPreviewsFile,
+                *repeatablePreviewPackages,
+            )
+        } finally {
+            scanResultFile.delete()
+            customPreviewsFile.delete()
+        }
+    }
 
-            val previewsFromFile = AndroidComposablePreviewScanner()
+    @Test
+    fun `GIVEN custom assets directory WHEN dumping scan result to file in assets THEN custom_previews is also dumped in that directory`() {
+        val customAssetsDir = Files.createTempDirectory("custom-assets-dir").toFile()
+        val scanResultFile = File(customAssetsDir, ScanResultFileName.SCAN_RESULT_DUMPER_TEST)
+        val customPreviewsFile = File(customAssetsDir, "custom_previews.json")
+        val targetPackage = "sergio.sastre.composable.preview.scanner.android.multiplepreviewscrossmodule"
+
+        try {
+            ScanResultDumper()
                 .setTargetSourceSet(Classpath(MAIN))
-                .scanFile(
-                    targetInputStream = scanResultFile.inputStream(),
-                    customPreviewsInfoInputStream = customPreviewsFile.inputStream()
+                .scanPackageTrees(targetPackage)
+                .dumpScanResultToFileInAssets(
+                    assetsDir = customAssetsDir,
+                    scanFileName = ScanResultFileName.SCAN_RESULT_DUMPER_TEST,
+                    packageTreesOfCustomPreviews = listOf(
+                        "sergio.sastre.composable.preview.custompreviews"
+                    )
                 )
+
+            assertTrue(
+                "Expected ${scanResultFile.name} in custom assets dir (${customAssetsDir.absolutePath}), but it was not created",
+                scanResultFile.exists()
+            )
+            assertTrue(
+                "Expected custom_previews.json in custom assets dir (${customAssetsDir.absolutePath}), but it was not created",
+                customPreviewsFile.exists()
+            )
+            assertDumpedPreviewsMatchBuildTime(
+                scanResultFile = scanResultFile,
+                customPreviewsFile = customPreviewsFile,
+                targetPackage,
+            )
+        } finally {
+            customAssetsDir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `GIVEN wear and repeatable android compose previews WHEN scan result is dumped into custom assetsDir with default custom previews THEN scanFile finds all of them`() {
+        val customAssetsDir = Files.createTempDirectory("custom-assets-dir").toFile()
+        val scanResultFile = File(customAssetsDir, ScanResultFileName.SCAN_RESULT_DUMPER_TEST)
+        val customPreviewsFile = File(customAssetsDir, "custom_previews.json")
+
+        try {
+            ScanResultDumper()
+                .setTargetSourceSet(Classpath(MAIN))
+                .scanPackageTrees(*repeatablePreviewPackages)
+                .dumpScanResultToFileInAssets(
+                    assetsDir = customAssetsDir,
+                    scanFileName = ScanResultFileName.SCAN_RESULT_DUMPER_TEST,
+                )
+
+            assertDumpedPreviewsMatchBuildTime(
+                scanResultFile = scanResultFile,
+                customPreviewsFile = customPreviewsFile,
+                *repeatablePreviewPackages,
+            )
+        } finally {
+            customAssetsDir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `GIVEN built-in and cross-module custom previews WHEN dumping with only custom preview package THEN scanFile still finds built-in and custom previews`() {
+        val customAssetsDir = Files.createTempDirectory("custom-assets-dir").toFile()
+        val scanResultFile = File(customAssetsDir, ScanResultFileName.SCAN_RESULT_DUMPER_TEST)
+        val customPreviewsFile = File(customAssetsDir, "custom_previews.json")
+        val targetPackages = arrayOf(
+            *repeatablePreviewPackages,
+            "sergio.sastre.composable.preview.scanner.android.multiplepreviewscrossmodule",
+        )
+
+        try {
+            // WHEN
+            ScanResultDumper()
+                .setTargetSourceSet(Classpath(MAIN))
+                .scanPackageTrees(*targetPackages)
+                .dumpScanResultToFileInAssets(
+                    assetsDir = customAssetsDir,
+                    scanFileName = ScanResultFileName.SCAN_RESULT_DUMPER_TEST,
+                    packageTreesOfCustomPreviews = listOf(
+                        "sergio.sastre.composable.preview.custompreviews"
+                    )
+                )
+
+            // THEN
+            assertDumpedPreviewsMatchBuildTime(
+                scanResultFile = scanResultFile,
+                customPreviewsFile = customPreviewsFile,
+                *targetPackages,
+            )
+        } finally {
+            customAssetsDir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `GIVEN packageTreesOfCustomPreviews is empty WHEN dumping scan result to file in assets THEN custom_previews is not created`() {
+        val customAssetsDir = Files.createTempDirectory("custom-assets-dir").toFile()
+        val scanResultFile = File(customAssetsDir, ScanResultFileName.SCAN_RESULT_DUMPER_TEST)
+        val customPreviewsFile = File(customAssetsDir, "custom_previews.json")
+
+        try {
+            // WHEN
+            ScanResultDumper()
+                .setTargetSourceSet(Classpath(MAIN))
+                .scanPackageTrees("sergio.sastre.composable.preview.scanner.android.androidvals")
+                .dumpScanResultToFileInAssets(
+                    assetsDir = customAssetsDir,
+                    scanFileName = ScanResultFileName.SCAN_RESULT_DUMPER_TEST,
+                    packageTreesOfCustomPreviews = emptyList(),
+                )
+
+            // THEN
+            assertTrue(
+                "Expected ${scanResultFile.name} in custom assets dir (${customAssetsDir.absolutePath}), but it was not created",
+                scanResultFile.exists()
+            )
+            assertFalse(
+                "Expected custom_previews.json not to be created when packageTreesOfCustomPreviews is empty",
+                customPreviewsFile.exists()
+            )
+        } finally {
+            customAssetsDir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `GIVEN user_dir differs from module dir WHEN using Classpath(MAIN, rootDir) THEN ScanResultDumper finds all expected previews`() {
+        val originalUserDir = System.getProperty("user.dir")
+        val simulatedGradleRootDir = Files.createTempDirectory("simulated-gradle-root").toFile()
+        val outputDir = Files.createTempDirectory("scan-output").toFile()
+        val scanResultFile = File(outputDir, ScanResultFileName.SCAN_RESULT_DUMPER_TEST)
+        val targetPackage = "sergio.sastre.composable.preview.scanner.android.androidvals"
+
+        try {
+            // GIVEN
+            System.setProperty("user.dir", simulatedGradleRootDir.absolutePath)
+            assertFalse(System.getProperty("user.dir") == originalUserDir )
+
+            // WHEN
+            ScanResultDumper()
+                .setTargetSourceSet(Classpath(MAIN, rootDir = "$originalUserDir/build"))
+                .scanPackageTrees(targetPackage)
+                .dumpScanResultToFile(scanResultFile)
+
+            // THEN
+            assertTrue(scanResultFile.exists())
+
+            val expectedPreviews = AndroidComposablePreviewScanner()
+                .scanPackageTrees(targetPackage)
+                .getPreviews()
+            val previewsFromFile = AndroidComposablePreviewScanner()
+                .scanFile(scanResultFile)
                 .getPreviews()
 
+            assertTrue(expectedPreviews.isNotEmpty())
             assertEquals(
                 expectedPreviews.map { "${it.previewInfo}|${it.declaringClass}|${it.methodName}" }.sorted(),
                 previewsFromFile.map { "${it.previewInfo}|${it.declaringClass}|${it.methodName}" }.sorted()
             )
         } finally {
-            scanResultFile.delete()
-            customPreviewsFile.delete()
+            System.setProperty("user.dir", originalUserDir)
+            simulatedGradleRootDir.deleteRecursively()
+            outputDir.deleteRecursively()
         }
     }
 }

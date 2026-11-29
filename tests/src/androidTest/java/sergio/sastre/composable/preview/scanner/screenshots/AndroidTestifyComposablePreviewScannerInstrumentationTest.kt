@@ -51,8 +51,8 @@ class TestifyComposablePreviewsTest(
             AndroidComposablePreviewScanner()
                 .setTargetSourceSet(Classpath(MAIN))
                 .scanFile(
-                    targetInputStream = assets.open("scan_result_main_android.json"),
-                    customPreviewsInfoInputStream = assets.open("custom_previews.json")
+                    targetInputStream = assets.open("scan_result_gradle_main_android.json"),
+                    customPreviewsInfoInputStream = assets.open("custom_previews_gradle.json")
                 )
                 .includePrivatePreviews()
                 .getPreviews()
@@ -62,8 +62,8 @@ class TestifyComposablePreviewsTest(
             AndroidComposablePreviewScanner()
                 .setTargetSourceSet(Classpath(SCREENSHOT_TEST))
                 .scanFile(
-                    targetInputStream = getInstrumentation().context.assets.open("scan_result_screenshot_test.json"),
-                    customPreviewsInfoInputStream = getInstrumentation().context.assets.open("custom_previews.json")
+                    targetInputStream = getInstrumentation().context.assets.open("scan_result_gradle_screenshot_test.json"),
+                    customPreviewsInfoInputStream = getInstrumentation().context.assets.open("custom_previews_gradle.json")
                 )
                 .includePrivatePreviews()
                 .getPreviews()
@@ -73,8 +73,8 @@ class TestifyComposablePreviewsTest(
             AndroidComposablePreviewScanner()
                 .setTargetSourceSet(Classpath(ANDROID_TEST))
                 .scanFile(
-                    targetInputStream = getInstrumentation().context.assets.open("scan_result_android_test.json"),
-                    customPreviewsInfoInputStream = getInstrumentation().context.assets.open("custom_previews.json")
+                    targetInputStream = getInstrumentation().context.assets.open("scan_result_gradle_android_test.json"),
+                    customPreviewsInfoInputStream = getInstrumentation().context.assets.open("custom_previews_gradle.json")
                 )
                 .includePrivatePreviews()
                 .getPreviews()
