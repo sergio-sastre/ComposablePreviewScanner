@@ -165,6 +165,7 @@ dependencies {
     testImplementation(libs.paparazzi)
 
     androidTestImplementation(libs.junit)
+    androidTestImplementation(libs.test.parameter.injector)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.espresso.core)

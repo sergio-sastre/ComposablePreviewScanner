@@ -1,15 +1,17 @@
 package sergio.sastre.composable.preview.scanner.scanning
 
 import androidx.test.platform.app.InstrumentationRegistry.getInstrumentation
+import com.google.testing.junit.testparameterinjector.TestParameter
+import com.google.testing.junit.testparameterinjector.TestParameterInjector
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.junit.runner.RunWith
 import sergio.sastre.composable.preview.scanner.android.AndroidComposablePreviewScanner
 import sergio.sastre.composable.preview.scanner.core.preview.ComposablePreviewWithResult
 import sergio.sastre.composable.preview.scanner.core.scanner.config.SourceScannerWithResult
 import sergio.sastre.composable.preview.scanner.core.scanner.config.classpath.Classpath
 import sergio.sastre.composable.preview.scanner.core.scanner.config.classpath.SourceSet.MAIN
 import sergio.sastre.composable.preview.scanner.glance.GlanceComposablePreviewScanner
-import sergio.sastre.composable.preview.scanner.wear.WearTilePreviewInfo
 import sergio.sastre.composable.preview.scanner.wear.WearTilePreviewScanner
 
 /**
@@ -24,76 +26,66 @@ import sergio.sastre.composable.preview.scanner.wear.WearTilePreviewScanner
  *    bundled into the test APK.
  * 2. `ReflectionClassLoader` on ART resolves every preview identically to the JVM build-time scan.
  */
+@RunWith(TestParameterInjector::class)
 class AssetsBuildTimeParityInstrumentationTest {
 
-    @Test
-    fun GIVEN_android_assets_dump_WHEN_scanning_on_device_THEN_matches_build_time_previews() {
-        assertAssetsParityWithBuildTime(
-            scanner = AndroidComposablePreviewScanner().setTargetSourceSet(Classpath(MAIN)),
+    enum class Provider(
+        val scanResultAssetName: String,
+        val expectedPreviewsAssetName: String,
+        val createScanner: () -> SourceScannerWithResult<*, *>,
+    ) {
+        ANDROID(
             scanResultAssetName = "scan_result_main_android.json",
             expectedPreviewsAssetName = "expected_build_time_previews_android.txt",
-        )
-    }
-
-    @Test
-    fun GIVEN_glance_assets_dump_WHEN_scanning_on_device_THEN_matches_build_time_previews() {
-        assertAssetsParityWithBuildTime(
-            scanner = GlanceComposablePreviewScanner().setTargetSourceSet(Classpath(MAIN)),
+            createScanner = { AndroidComposablePreviewScanner().setTargetSourceSet(Classpath(MAIN)) },
+        ),
+        GLANCE(
             scanResultAssetName = "scan_result_main_glance.json",
             expectedPreviewsAssetName = "expected_build_time_previews_glance.txt",
-        )
+            createScanner = { GlanceComposablePreviewScanner().setTargetSourceSet(Classpath(MAIN)) },
+        ),
+        WEAR_TILE(
+            scanResultAssetName = "scan_result_main_wear.json",
+            expectedPreviewsAssetName = "expected_build_time_previews_wear_tile.txt",
+            createScanner = { WearTilePreviewScanner().setTargetSourceSet(Classpath(MAIN)) },
+        ),
     }
 
     @Test
-    fun GIVEN_wear_tile_assets_dump_WHEN_scanning_on_device_THEN_matches_build_time_previews() {
-        assertAssetsParityWithBuildTime(
-            scanner = WearTilePreviewScanner().setTargetSourceSet(Classpath(MAIN)),
-            scanResultAssetName = "scan_result_main_wear.json",
-            expectedPreviewsAssetName = "expected_build_time_previews_wear_tile.txt",
-            mapPreview = { preview ->
-                val info = preview.previewInfo as WearTilePreviewInfo
-                info.copy(device = info.device.ifEmpty { "id:wearos_small_round" }).toString() +
-                    preview.identity()
-            }
-        )
-    }
-
-    private fun <T, R> assertAssetsParityWithBuildTime(
-        scanner: SourceScannerWithResult<T, R>,
-        scanResultAssetName: String,
-        expectedPreviewsAssetName: String,
-        mapPreview: (ComposablePreviewWithResult<T, R>) -> String = {
-            it.previewInfo.toString() + it.identity()
-        },
+    fun GIVEN_assets_dump_WHEN_scanning_on_device_THEN_matches_build_time_previews(
+        @TestParameter provider: Provider,
     ) {
+        // GIVEN
         val assets = getInstrumentation().context.assets
-
-        val expectedPreviews = assets.open(expectedPreviewsAssetName)
+        val expectedBuildTimePreviews = assets.open(provider.expectedPreviewsAssetName)
             .bufferedReader()
             .useLines { lines -> lines.filter { it.isNotEmpty() }.toList() }
+        val scanner = provider.createScanner()
 
-        val actualPreviews = scanner
+        // WHEN
+        val actualOnDevicePreviews = scanner
             .scanFile(
-                targetInputStream = assets.open(scanResultAssetName),
+                targetInputStream = assets.open(provider.scanResultAssetName),
                 customPreviewsInfoInputStream = assets.open("custom_previews.json"),
             )
             .includePrivatePreviews()
             .getPreviews()
-            .map(mapPreview)
+            .map { it.toComparableString() }
             .sorted()
 
+        // THEN
         assertEquals(
-            "Mismatch in preview count between host buildTime and on-device assets for $scanResultAssetName",
-            expectedPreviews.size,
-            actualPreviews.size,
+            "Mismatch in preview count between host buildTime and on-device assets for ${provider.name} (${provider.scanResultAssetName})",
+            expectedBuildTimePreviews.size,
+            actualOnDevicePreviews.size,
         )
         assertEquals(
-            "Mismatch between host buildTime and on-device assets previews for $scanResultAssetName",
-            expectedPreviews,
-            actualPreviews,
+            "Mismatch between host buildTime and on-device assets previews for ${provider.name} (${provider.scanResultAssetName})",
+            expectedBuildTimePreviews,
+            actualOnDevicePreviews,
         )
     }
 
-    private fun ComposablePreviewWithResult<*, *>.identity(): String =
-        "|$declaringClass|$methodName|$methodParametersType|$previewIndex"
+    private fun ComposablePreviewWithResult<*, *>.toComparableString(): String =
+        "$previewInfo|$declaringClass|$methodName|$methodParametersType|$previewIndex"
 }

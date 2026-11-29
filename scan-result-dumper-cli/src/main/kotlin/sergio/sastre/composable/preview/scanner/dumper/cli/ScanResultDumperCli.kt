@@ -17,6 +17,8 @@ private data class DumpSpec(
 private data class CliArgs(
     val specs: List<DumpSpec>,
     val customPreviewsClasspath: List<File>,
+    val moduleBuildDir: String,
+    val assetsDir: File,
 )
 
 @OptIn(RequiresShowStandardStreams::class)
@@ -30,9 +32,10 @@ fun main(args: Array<String>) {
         ScanResultDumper()
             .enableScanningLogs()
             .setExternalPreviewsClasspath(cliArgs.customPreviewsClasspath)
-            .setTargetSourceSet(Classpath(spec.sourceSet))
+            .setTargetSourceSet(Classpath(sourceSet = spec.sourceSet, rootDir = cliArgs.moduleBuildDir))
             .scanPackageTrees(spec.packageTree)
             .dumpScanResultToFileInAssets(
+                assetsDir = cliArgs.assetsDir,
                 scanFileName = spec.scanFileName,
                 packageTreesOfCustomPreviews = spec.customPreviewPackages,
                 customPreviewsFileName = spec.customPreviewsFileName,
@@ -43,6 +46,8 @@ fun main(args: Array<String>) {
 private fun parseArgs(args: Array<String>): CliArgs {
     val specs = mutableListOf<DumpSpec>()
     var customPreviewsClasspath: List<File> = emptyList()
+    var moduleBuildDir = "${System.getProperty("user.dir")}/build"
+    var assetsDir = File("${System.getProperty("user.dir")}/src/androidTest/assets")
     var index = 0
     while (index < args.size) {
         when (args[index]) {
@@ -76,11 +81,25 @@ private fun parseArgs(args: Array<String>): CliArgs {
                 index += 2
             }
 
+            "--module-build-dir" -> {
+                require(index + 1 < args.size) { "Missing value after --module-build-dir" }
+                moduleBuildDir = args[index + 1].trim()
+                index += 2
+            }
+
+            "--assets-dir" -> {
+                require(index + 1 < args.size) { "Missing value after --assets-dir" }
+                assetsDir = File(args[index + 1].trim())
+                index += 2
+            }
+
             else -> throw IllegalArgumentException("Unknown argument: ${args[index]}")
         }
     }
     return CliArgs(
         specs = specs,
         customPreviewsClasspath = customPreviewsClasspath,
+        moduleBuildDir = moduleBuildDir,
+        assetsDir = assetsDir,
     )
 }

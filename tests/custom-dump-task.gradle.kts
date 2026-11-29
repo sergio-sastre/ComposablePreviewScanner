@@ -40,6 +40,10 @@ tasks.register<JavaExec>("dumpMainSourceSetScanResult") {
     outputs.upToDateWhen { false }
 
     args(
+        "--module-build-dir",
+        project.layout.buildDirectory.get().asFile.absolutePath,
+        "--assets-dir",
+        project.file("src/androidTest/assets").absolutePath,
         "--spec",
         "MAIN|sergio.sastre.composable.preview.scanner.android|scan_result_gradle_main_android.json|sergio.sastre.composable.preview.custompreviews|custom_previews_gradle.json",
         "--spec",

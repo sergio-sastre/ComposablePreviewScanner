@@ -12,7 +12,6 @@ import sergio.sastre.composable.preview.scanner.core.scanner.config.classpath.Cl
 import sergio.sastre.composable.preview.scanner.core.scanner.config.classpath.SourceSet.MAIN
 import sergio.sastre.composable.preview.scanner.core.utils.assetsFilePath
 import sergio.sastre.composable.preview.scanner.glance.GlanceComposablePreviewScanner
-import sergio.sastre.composable.preview.scanner.wear.WearTilePreviewInfo
 import sergio.sastre.composable.preview.scanner.wear.WearTilePreviewScanner
 
 @RunWith(TestParameterInjector::class)
@@ -62,14 +61,8 @@ class GradleTaskMainSourceSetAndBuildTimeParityTest {
                 .map { it.toComparableString() }
                 .sorted()
 
-        private fun ComposablePreviewWithResult<*, *>.toComparableString(): String {
-            val info = when (val previewInfo = previewInfo) {
-                is WearTilePreviewInfo ->
-                    previewInfo.copy(device = previewInfo.device.ifEmpty { "id:wearos_small_round" })
-                else -> previewInfo
-            }
-            return "$info|$declaringClass|$methodName|$methodParametersType|$previewIndex"
-        }
+        private fun ComposablePreviewWithResult<*, *>.toComparableString(): String =
+            "$previewInfo|$declaringClass|$methodName|$methodParametersType|$previewIndex"
     }
 
     @Test
