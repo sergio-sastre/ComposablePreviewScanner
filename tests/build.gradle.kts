@@ -18,6 +18,7 @@ if (project.hasProperty("library")) {
 }
 
 apply(from = "custom-unit-tests.gradle.kts")
+apply(from = "custom-dump-task.gradle.kts")
 apply(from = "custom-paparazzi-tests.gradle.kts")
 apply(from = "custom-roborazzi-tests.gradle.kts")
 apply(from = "custom-testify-tests.gradle.kts")
@@ -164,6 +165,7 @@ dependencies {
     testImplementation(libs.paparazzi)
 
     androidTestImplementation(libs.junit)
+    androidTestImplementation(libs.test.parameter.injector)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.espresso.core)

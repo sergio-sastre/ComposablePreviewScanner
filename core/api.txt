@@ -471,6 +471,7 @@ package sergio.sastre.composable.preview.scanner.android.device.types {
     enum_constant public static final sergio.sastre.composable.preview.scanner.android.device.types.Phone PIXEL_9;
     enum_constant public static final sergio.sastre.composable.preview.scanner.android.device.types.Phone PIXEL_9A;
     enum_constant public static final sergio.sastre.composable.preview.scanner.android.device.types.Phone PIXEL_9_PRO;
+    enum_constant public static final sergio.sastre.composable.preview.scanner.android.device.types.Phone PIXEL_9_PRO_FOLD;
     enum_constant public static final sergio.sastre.composable.preview.scanner.android.device.types.Phone PIXEL_9_PRO_XL;
     enum_constant public static final sergio.sastre.composable.preview.scanner.android.device.types.Phone PIXEL_FOLD;
     enum_constant public static final sergio.sastre.composable.preview.scanner.android.device.types.Phone PIXEL_XL;
@@ -483,7 +484,7 @@ package sergio.sastre.composable.preview.scanner.android.device.types {
     enum_constant public static final sergio.sastre.composable.preview.scanner.android.device.types.Tablet NEXUS_7_2012;
     enum_constant public static final sergio.sastre.composable.preview.scanner.android.device.types.Tablet NEXUS_7_2013;
     enum_constant public static final sergio.sastre.composable.preview.scanner.android.device.types.Tablet NEXUS_9;
-    enum_constant public static final sergio.sastre.composable.preview.scanner.android.device.types.Tablet PIXEL_9_PRO_FOLD;
+    enum_constant @Deprecated public static final sergio.sastre.composable.preview.scanner.android.device.types.Tablet PIXEL_9_PRO_FOLD;
     enum_constant public static final sergio.sastre.composable.preview.scanner.android.device.types.Tablet PIXEL_C;
     enum_constant public static final sergio.sastre.composable.preview.scanner.android.device.types.Tablet PIXEL_TABLET;
   }
@@ -775,6 +776,7 @@ package sergio.sastre.composable.preview.scanner.core.scanner.config.classpath {
     ctor public Classpath(java.lang.String packagePath, optional java.lang.String rootDir);
     ctor public Classpath(sergio.sastre.composable.preview.scanner.core.scanner.config.classpath.LegacySourceSetClasspath legacySourceSetClasspath, optional java.lang.String variantName);
     ctor public Classpath(sergio.sastre.composable.preview.scanner.core.scanner.config.classpath.SourceSet sourceSet, optional java.lang.String variantName);
+    ctor public Classpath(sergio.sastre.composable.preview.scanner.core.scanner.config.classpath.SourceSet sourceSet, optional java.lang.String variantName, java.lang.String rootDir);
     method public java.lang.String component1();
     method public java.lang.String component2();
     method public sergio.sastre.composable.preview.scanner.core.scanner.config.classpath.Classpath copy(optional java.lang.String packagePath, optional java.lang.String rootDir);
@@ -888,11 +890,13 @@ package sergio.sastre.composable.preview.scanner.core.scanresult.dump {
     method @sergio.sastre.composable.preview.scanner.core.annotations.RequiresShowStandardStreams public sergio.sastre.composable.preview.scanner.core.scanresult.dump.ScanResultDumper enableScanningLogs();
     method @sergio.sastre.composable.preview.scanner.core.scanresult.RequiresLargeHeap public sergio.sastre.composable.preview.scanner.core.scanresult.dump.ScanResultDumper.ScanResultProcessor scanAllPackages();
     method public sergio.sastre.composable.preview.scanner.core.scanresult.dump.ScanResultDumper.ScanResultProcessor scanPackageTrees(java.lang.String... packages);
+    method public sergio.sastre.composable.preview.scanner.core.scanresult.dump.ScanResultDumper setExternalPreviewsClasspath(java.util.List<? extends File> classpath);
     method public sergio.sastre.composable.preview.scanner.core.scanresult.dump.ScanResultDumper setTargetSourceSet(sergio.sastre.composable.preview.scanner.core.scanner.config.classpath.Classpath sourceSetClasspath);
   }
 
   public final class ScanResultDumper.ScanResultProcessor {
     method public sergio.sastre.composable.preview.scanner.core.scanresult.dump.ScanResultDumper.ScanResultProcessor dumpScanResultToFile(File outputFile);
+    method public sergio.sastre.composable.preview.scanner.core.scanresult.dump.ScanResultDumper.ScanResultProcessor dumpScanResultToFileInAssets(File assetsDir, java.lang.String scanFileName, optional java.util.List<java.lang.String> packageTreesOfCustomPreviews, optional java.lang.String customPreviewsFileName);
     method public sergio.sastre.composable.preview.scanner.core.scanresult.dump.ScanResultDumper.ScanResultProcessor dumpScanResultToFileInAssets(java.lang.String scanFileName, optional java.lang.String variantName, optional java.util.List<java.lang.String> packageTreesOfCustomPreviews, optional java.lang.String customPreviewsFileName);
   }
 

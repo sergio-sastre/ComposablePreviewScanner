@@ -1,7 +1,6 @@
 package sergio.sastre.composable.preview.scanner.tests.api.sourcesets
 
 import org.junit.Assert.assertTrue
-import org.junit.Assume
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -12,8 +11,8 @@ import sergio.sastre.composable.preview.scanner.core.scanner.config.classpath.So
 import sergio.sastre.composable.preview.scanner.core.scanner.config.classpath.SourceSet.SCREENSHOT_TEST
 import sergio.sastre.composable.preview.scanner.core.annotations.RequiresShowStandardStreams
 import sergio.sastre.composable.preview.scanner.core.scanresult.dump.ScanResultDumper
-import sergio.sastre.composable.preview.scanner.core.utils.assetsFilePath
 import sergio.sastre.composable.preview.scanner.utils.SystemOutputTestRule
+import java.nio.file.Files
 
 @RunWith(Parameterized::class)
 class ScanResultDumperScanningLoggerTest(
@@ -44,16 +43,8 @@ class ScanResultDumperScanningLoggerTest(
 
     @RequiresShowStandardStreams
     @Test
-    fun `WHEN dumping scan result to file in Assets THEN outputs all scanning info except source set`() {
-        // WHEN
-        val scanResultFile = assetsFilePath(
-            fileName = "scan_result.json"
-        )
-        val customPreviewsFile = assetsFilePath(
-            fileName = "custom_previews.json"
-        )
-        Assume.assumeTrue(scanResultFile.exists().not())
-        Assume.assumeTrue(customPreviewsFile.exists().not())
+    fun `WHEN dumping scan result in a given source set THEN outputs root dir and package path of that source set classpath`() {
+        val tempAssetsDir = Files.createTempDirectory("scan-result-dumper-logger-test").toFile()
 
         try {
             ScanResultDumper()
@@ -61,6 +52,7 @@ class ScanResultDumperScanningLoggerTest(
                 .setTargetSourceSet(classpath)
                 .scanPackageTrees("sergio.sastre.composable.preview.scanner")
                 .dumpScanResultToFileInAssets(
+                    assetsDir = tempAssetsDir,
                     scanFileName = "scan_result.json",
                     customPreviewsFileName = "custom_previews.json"
                 )
@@ -71,8 +63,7 @@ class ScanResultDumperScanningLoggerTest(
                 systemOutputTestRule.systemOutput.contains("Source set (compiled classes path): ${classpath.rootDir}/${classpath.packagePath}")
             )
         } finally {
-            scanResultFile.delete()
-            customPreviewsFile.delete()
+            tempAssetsDir.deleteRecursively()
         }
     }
 }

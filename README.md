@@ -217,6 +217,13 @@ Classpath(SourceSet.SCREENSHOT_TEST)
 
 // Previews under "androidTest"
 Classpath(SourceSet.ANDROID_TEST)
+
+// When running from a Gradle task (where user.dir points to the root project instead of the module)
+Classpath(
+    sourceSet = SourceSet.MAIN,
+    variantName = "debug",
+    rootDir = layout.buildDirectory.get().asFile.absolutePath,
+)
 ```
 
 <details>
@@ -286,7 +293,9 @@ Apart from `scanPackageTrees(include:List<String>, exclude:List<String>)`, there
 2. From a file containing the ScanResult. This speeds up your screenshot tests, since it avoids the time-consuming process of scanning each time by reusing previously scanned data: <br/>
    2.1. `scanFile(jsonFile: File)`. Use this for JVM-based screenshot testing libraries (i.e. Roborazzi & Paparazzi).<br/>
    2.2. `scanFile(targetInputStream: InputStream, customPreviewsInfoInputStream: InputStream)`. This is meant for Instrumentation-based screenshot testing libraries.<br/><br/>
-You can create a unit test for that:
+For Instrumentation tests, the recommended way to dump the scan result is via a custom Gradle task (see [Instrumentation Screenshot Tests](#instrumentation-screenshot-tests) for the full setup using `Classpath(..., rootDir)` and `dumpScanResultToFileInAssets(assetsDir, ...)`).
+
+Alternatively, you can create a unit test for that:
 
 ```kotlin
 class SaveScanResultInFiles {
@@ -298,11 +307,11 @@ class SaveScanResultInFiles {
             .setTargetSourceSet(Classpath(SourceSet.ANDROID_TEST)) // optional
             .scanPackageTrees("my.package")
             // for unit tests
-            .dumpScanResultToFile(scanResultFileName)
+            .dumpScanResultToFile(testFilePath(scanResultFileName))
             // for instrumentation tests
             .dumpScanResultToFileInAssets(
-               flavourName = "myFlavour",
-               fileName = scanResultFileName
+                scanFileName = scanResultFileName,
+                variantName = "myFlavour",
             )
     }
 }
@@ -718,7 +727,80 @@ Therefore, the current way to support instrumentation tests, is by previously du
 <details>
 <summary>Click to see Instrumentation implementation details</summary>
 
-1. run the scan in a unit test & save it in a file accessible by instrumentation tests e.g. in assets
+1. Dump the scan result via a custom Gradle task in your module's `build.gradle.kts` (recommended) so it is always up-to-date before executing instrumentation screenshot tests:
+
+```kotlin
+// At the top of your module's build.gradle.kts (above plugins { ... })
+buildscript {
+    repositories {
+        maven("https://jitpack.io")
+    }
+    dependencies {
+        classpath("com.github.sergio-sastre.ComposablePreviewScanner:core:<version>")
+    }
+}
+
+import org.gradle.api.attributes.Attribute
+import sergio.sastre.composable.preview.scanner.core.scanner.config.classpath.Classpath
+import sergio.sastre.composable.preview.scanner.core.scanner.config.classpath.SourceSet
+import sergio.sastre.composable.preview.scanner.core.scanresult.dump.ScanResultDumper
+
+abstract class DumpPreviewsTask : DefaultTask() {
+    @get:InputDirectory
+    abstract val compiledClassesDir: DirectoryProperty
+
+    @get:Internal
+    abstract val moduleBuildDir: DirectoryProperty
+
+    @get:org.gradle.api.tasks.Classpath
+    abstract val externalPreviewsClasspath: ConfigurableFileCollection
+
+    @get:OutputDirectory
+    abstract val outputAssetsDir: DirectoryProperty
+
+    @TaskAction
+    fun dump() {
+        ScanResultDumper()
+            .setExternalPreviewsClasspath(externalPreviewsClasspath.files.toList())
+            .setTargetSourceSet(
+                Classpath(
+                    sourceSet = SourceSet.MAIN,
+                    variantName = "debug",
+                    rootDir = moduleBuildDir.get().asFile.absolutePath,
+                )
+            )
+            .scanPackageTrees("my.package")
+            .dumpScanResultToFileInAssets(
+                assetsDir = outputAssetsDir.get().asFile,
+                scanFileName = "scan_result.json",
+            )
+    }
+}
+
+val dumpPreviews by tasks.registering(DumpPreviewsTask::class) {
+    dependsOn("compileDebugKotlin")
+    compiledClassesDir.set(layout.buildDirectory.dir("tmp/kotlin-classes/debug"))
+    moduleBuildDir.set(layout.buildDirectory)
+    outputAssetsDir.set(layout.projectDirectory.dir("src/androidTest/assets"))
+    externalPreviewsClasspath.from(
+        configurations.getByName("debugCompileClasspath").incoming.artifactView {
+            attributes {
+                attribute(Attribute.of("artifactType", String::class.java), "android-classes-jar")
+            }
+        }.files
+    )
+}
+
+// Run dumpPreviews automatically before packaging androidTest assets
+tasks.matching { it.name == "mergeDebugAndroidTestAssets" }.configureEach {
+    dependsOn(dumpPreviews)
+}
+```
+
+> **Note:** `setExternalPreviewsClasspath` is needed in a Gradle task even if you don't define your own custom preview annotations, because Gradle's `buildscript` classpath does not include your module's dependencies (including `androidx.compose.ui:ui-tooling-preview` and `androidx.wear.compose:compose-ui-tooling` for built-in multipreviews like `@PreviewLightDark`, `@PreviewFontScale`, `@PreviewScreenSizes`, or `@WearPreviewDevices`). You can also point `outputAssetsDir` to `layout.buildDirectory.dir("generated/scan-assets")` and register it via `androidComponents` (`variant.androidTest?.sources?.assets?.addGeneratedSourceDirectory(...)`) to avoid writing into `src/`.
+
+<details>
+<summary>Alternative: Run the scan in a unit test</summary>
 
 ```kotlin
 class SaveScanResultInAssets {
@@ -729,7 +811,7 @@ class SaveScanResultInAssets {
         ScanResultDumper()
             .scanPackageTrees("my.package")
             .dumpScanResultToFileInAssets(
-                fileName = scanResultFileName
+                scanFileName = scanResultFileName
             )
 
         assert(
@@ -740,10 +822,24 @@ class SaveScanResultInAssets {
 }
 ```
 
-Ensure that the .json with the scan result is up-to-date before executing the instrumentation screenshot tests. For instance, execute that test always before your instrumentation screenshot tests.
-Ideally, this scanning could be done via a Gradle Plugin in the future instead of by running it in a unit test.
+Ensure that the `.json` with the scan result is up-to-date before executing the instrumentation screenshot tests (for instance, run this unit test before your instrumentation tests).
 
-2. Now proceed to prepare your Composable Preview Tests with, for instance, Dropshots.
+</details>
+
+2. In your instrumentation test, read both files from `assets`:
+
+```kotlin
+val assets = getInstrumentation().context.assets
+val previews = AndroidComposablePreviewScanner()
+    .setTargetSourceSet(Classpath(SourceSet.MAIN))
+    .scanFile(
+        targetInputStream = assets.open("scan_result.json"),
+        customPreviewsInfoInputStream = assets.open("custom_previews.json"),
+    )
+    .getPreviews()
+```
+
+3. Now proceed to prepare your Composable Preview Tests with, for instance, Dropshots.
 Let's say we want to enable some custom Dropshots Config for some Previews, for instance a maxPercentDifferent value.
    - Define your own annotation
       ```kotlin
@@ -834,8 +930,12 @@ Let's say we want to enable some custom Dropshots Config for some Previews, for 
 
       companion object {
         private val cachedPreviews: List<ComposablePreview<AndroidPreviewInfo>> by lazy {
+            val assets = getInstrumentation().context.assets
             AndroidComposablePreviewScanner()
-                  .scanFile(getInstrumentation().context.assets.open("scan_result.json"))
+                  .scanFile(
+                      targetInputStream = assets.open("scan_result.json"),
+                      customPreviewsInfoInputStream = assets.open("custom_previews.json"),
+                  )
                   .includeAnnotationInfoForAllOf(DropshotsConfig::class.java)
                   .getPreviews()
         }

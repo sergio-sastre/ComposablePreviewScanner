@@ -34,11 +34,7 @@ class SaveScanResultInAssets {
                 sourceSet = Classpath(SCREENSHOT_TEST),
                 packageTree = "sergio.sastre.composable.preview.scanner",
                 fileName = scanResultScreenshotTestFileName,
-                customPreviewPackages = listOf(
-                    "androidx.compose.ui.tooling.preview",
-                    "androidx.wear.compose.ui.tooling.preview",
-                    "sergio.sastre.composable.preview.custompreviews"
-                )
+                customPreviewPackages = listOf("sergio.sastre.composable.preview.custompreviews")
             ),
             DumpSpec(
                 sourceSet = Classpath(ANDROID_TEST),
@@ -49,11 +45,7 @@ class SaveScanResultInAssets {
                 sourceSet = Classpath(MAIN),
                 packageTree = "sergio.sastre.composable.preview.scanner.android",
                 fileName = scanResultMainAndroidFileName,
-                customPreviewPackages = listOf(
-                    "androidx.compose.ui.tooling.preview",
-                    "androidx.wear.compose.ui.tooling.preview",
-                    "sergio.sastre.composable.preview.custompreviews"
-                )
+                customPreviewPackages = listOf("sergio.sastre.composable.preview.custompreviews")
             ),
             DumpSpec(
                 sourceSet = Classpath(MAIN),
@@ -103,6 +95,13 @@ class SaveScanResultInAssets {
                 buildTimePreviews,
                 mainSourceSetPreviews
             )
+
+            // Persist the host build-time preview list into androidTest assets so on-device
+            // instrumentation tests (where scanPackageTrees throws ScanSourceNotSupported) can
+            // assert exact parity against assets.open(...) on ART without hardcoding counts.
+            // See AssetsBuildTimeParityInstrumentationTest and MainSourceSetAndBuildTimeParityTest.
+            assetsFilePath("expected_build_time_previews_${anyProvider.name.lowercase()}.txt")
+                .writeText(buildTimePreviews.joinToString("\n"))
         }
     }
 }
