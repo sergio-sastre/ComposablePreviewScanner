@@ -71,4 +71,5 @@ val dumpMainSourceSetScanResult = tasks.register<JavaExec>("dumpMainSourceSetSca
 
 tasks.matching { it.name == "mergeDebugAndroidTestAssets" }.configureEach {
     dependsOn(dumpMainSourceSetScanResult)
+    dependsOn("saveScanResultInAssets")
 }

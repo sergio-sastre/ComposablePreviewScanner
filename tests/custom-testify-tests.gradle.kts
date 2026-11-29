@@ -201,8 +201,6 @@ tasks.register("scanningInstrumentationTest") {
     description = "Runs instrumentation tests under the scanning package on Phone GMD (pixel3api34) without screenshotTest sourceSet"
     group = "Verification"
 
-    dependsOn("saveScanResultInAssets")
-
     doLast {
         val numShards = project.findProperty("numShards")?.toString()?.toIntOrNull()
         val shardArgs = if (numShards != null && numShards > 1) {
