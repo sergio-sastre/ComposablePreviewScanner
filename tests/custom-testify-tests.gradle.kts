@@ -109,7 +109,7 @@ tasks.register("testifyAndroidPreviews") {
     description = "Records/verifies Android Composable screenshots with Android-Testify on Phone GMD (pixel3api34, 2 shards)"
     group = "Verification"
 
-    dependsOn("saveScanResultInAssets")
+    dependsOn("dumpMainSourceSetScanResult")
 
     doLast {
         runTestifyGmd(
@@ -128,7 +128,7 @@ tasks.register("testifyGlancePreviews") {
     description = "Records/verifies Glance Composable screenshots with Android-Testify on Phone GMD (pixel3api34)"
     group = "Verification"
 
-    dependsOn("saveScanResultInAssets")
+    dependsOn("dumpMainSourceSetScanResult")
 
     doLast {
         runTestifyGmd(
@@ -147,7 +147,7 @@ tasks.register("testifyWearTilePreviews") {
     description = "Records/verifies Wear Tile screenshots with Android-Testify on Wear OS GMD (wearoslargeapi34)"
     group = "Verification"
 
-    dependsOn("saveScanResultInAssets")
+    dependsOn("dumpMainSourceSetScanResult")
 
     doLast {
         runTestifyGmd(
@@ -172,7 +172,7 @@ tasks.register("testifyPreviews") {
     description = "Records/verifies all screenshots (Android, Glance, Wear) with Android-Testify"
     group = "Verification"
 
-    dependsOn("saveScanResultInAssets")
+    dependsOn("dumpMainSourceSetScanResult")
 
     doLast {
         runTestifyGmd(

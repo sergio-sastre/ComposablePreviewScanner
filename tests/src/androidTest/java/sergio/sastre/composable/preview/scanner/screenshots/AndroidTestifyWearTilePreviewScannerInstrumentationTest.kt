@@ -43,8 +43,8 @@ class TestifyWearTilePreviewsTest(
             WearTilePreviewScanner()
                 .setTargetSourceSet(Classpath(MAIN))
                 .scanFile(
-                    targetInputStream = assets.open("scan_result_main_wear.json"),
-                    customPreviewsInfoInputStream = assets.open("custom_previews.json")
+                    targetInputStream = assets.open("scan_result_gradle_main_wear.json"),
+                    customPreviewsInfoInputStream = assets.open("custom_previews_gradle.json")
                 )
                 .includePrivatePreviews()
                 .getPreviews()

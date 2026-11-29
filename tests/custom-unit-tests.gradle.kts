@@ -68,6 +68,9 @@ tasks.register<Test>("testGradleMainSourceSetParity") {
     testLogging {
         events("passed", "skipped", "failed", "standardOut")
     }
+
+    // This ensures compiled classes for SourceSets Tests are deleted
+    finalizedBy("cleanTestsBuildFolder")
 }
 
 tasks.register<Delete>("cleanTestsBuildFolder") {

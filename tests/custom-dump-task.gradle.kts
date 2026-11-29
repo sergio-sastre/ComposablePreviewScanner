@@ -9,7 +9,7 @@ dependencies {
 }
 
 tasks.register<JavaExec>("dumpMainSourceSetScanResult") {
-    description = "Dumps MAIN source set scan results into androidTest assets via JavaExec using ScanResultDumper"
+    description = "Dumps MAIN, SCREENSHOT_TEST, and ANDROID_TEST source set scan results into androidTest assets via JavaExec using ScanResultDumper"
     group = "Verification"
 
     classpath = scanResultDumperClasspath
@@ -20,6 +20,7 @@ tasks.register<JavaExec>("dumpMainSourceSetScanResult") {
     // Source set classes must exist before dumping scan results
     tasks.findByName("compileDebugKotlin")?.let { dependsOn(it) }
     tasks.findByName("compileDebugScreenshotTestKotlin")?.let { dependsOn(it) }
+    tasks.findByName("compileDebugAndroidTestKotlin")?.let { dependsOn(it) }
 
     val debugCompileJars = configurations.getByName("debugCompileClasspath").incoming.artifactView {
         attributes {
@@ -28,6 +29,7 @@ tasks.register<JavaExec>("dumpMainSourceSetScanResult") {
     }.files
     inputs.dir(project.layout.buildDirectory.dir("tmp/kotlin-classes/debug"))
     inputs.dir(project.layout.buildDirectory.dir("intermediates/built_in_kotlinc/debugScreenshotTest/compileDebugScreenshotTestKotlin/classes"))
+    inputs.dir(project.layout.buildDirectory.dir("tmp/kotlin-classes/debugAndroidTest"))
     inputs.files(debugCompileJars)
 
     outputs.files(
@@ -35,6 +37,7 @@ tasks.register<JavaExec>("dumpMainSourceSetScanResult") {
         project.file("src/androidTest/assets/scan_result_gradle_main_glance.json"),
         project.file("src/androidTest/assets/scan_result_gradle_main_wear.json"),
         project.file("src/androidTest/assets/scan_result_gradle_screenshot_test.json"),
+        project.file("src/androidTest/assets/scan_result_gradle_android_test.json"),
         project.file("src/androidTest/assets/custom_previews_gradle.json")
     )
     outputs.upToDateWhen { false }
@@ -51,7 +54,9 @@ tasks.register<JavaExec>("dumpMainSourceSetScanResult") {
         "--spec",
         "MAIN|sergio.sastre.composable.preview.scanner.wear|scan_result_gradle_main_wear.json||custom_previews_gradle.json",
         "--spec",
-        "SCREENSHOT_TEST|sergio.sastre.composable.preview.scanner|scan_result_gradle_screenshot_test.json||custom_previews_gradle.json"
+        "SCREENSHOT_TEST|sergio.sastre.composable.preview.scanner|scan_result_gradle_screenshot_test.json||custom_previews_gradle.json",
+        "--spec",
+        "ANDROID_TEST|sergio.sastre.composable.preview.scanner|scan_result_gradle_android_test.json||custom_previews_gradle.json"
     )
 
     argumentProviders.add(
