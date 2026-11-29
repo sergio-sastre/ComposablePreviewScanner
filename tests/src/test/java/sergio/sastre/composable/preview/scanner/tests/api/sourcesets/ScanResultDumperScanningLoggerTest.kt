@@ -1,7 +1,6 @@
 package sergio.sastre.composable.preview.scanner.tests.api.sourcesets
 
 import org.junit.Assert.assertTrue
-import org.junit.Assume
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -52,8 +51,8 @@ class ScanResultDumperScanningLoggerTest(
         val customPreviewsFile = assetsFilePath(
             fileName = "custom_previews.json"
         )
-        Assume.assumeTrue(scanResultFile.exists().not())
-        Assume.assumeTrue(customPreviewsFile.exists().not())
+        assertTrue(scanResultFile.exists().not())
+        assertTrue(customPreviewsFile.exists().not())
 
         try {
             ScanResultDumper()

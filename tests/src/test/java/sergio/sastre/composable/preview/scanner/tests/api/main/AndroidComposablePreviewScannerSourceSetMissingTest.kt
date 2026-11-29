@@ -1,7 +1,6 @@
 package sergio.sastre.composable.preview.scanner.tests.api.main
 
 import org.junit.Assert
-import org.junit.Assume
 import org.junit.Test
 import sergio.sastre.composable.preview.scanner.android.AndroidComposablePreviewScanner
 import sergio.sastre.composable.preview.scanner.core.scanner.config.classpath.Classpath
@@ -14,7 +13,7 @@ class AndroidComposablePreviewScannerSourceSetMissingTest {
     fun `GIVEN 'screenshotTest' compiled classes do not exist WHEN target Source Set THEN throw CompiledClassesNotFound error with AGP warning`() {
         val classpath = Classpath(SourceSet.SCREENSHOT_TEST)
         val file = File(classpath.rootDir, classpath.packagePath)
-        Assume.assumeFalse(file.exists())
+        Assert.assertFalse(file.exists())
 
         val exception = Assert.assertThrows(CompiledClassesNotFound::class.java) {
             AndroidComposablePreviewScanner()
@@ -40,7 +39,7 @@ class AndroidComposablePreviewScannerSourceSetMissingTest {
     fun `GIVEN 'androidTest' compiled classes do not exist WHEN target Source Set THEN throw CompiledClassesNotFound error`() {
         val classpath = Classpath(SourceSet.ANDROID_TEST)
         val file = File(classpath.rootDir, classpath.packagePath)
-        Assume.assumeFalse(file.exists())
+        Assert.assertFalse(file.exists())
 
         val exception = Assert.assertThrows(CompiledClassesNotFound::class.java) {
             AndroidComposablePreviewScanner()

@@ -1,7 +1,6 @@
 package sergio.sastre.composable.preview.scanner.tests.api.main.scanninglogger
 
 import org.junit.Assert
-import org.junit.Assume
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -230,7 +229,7 @@ class ComposablePreviewScanningLoggerTest<T>(
     @Test
     fun `GIVEN file with previews generated WHEN scanning from file THEN outputs all scanning info except source set`() {
         val scanResultFile = testFilePath("scan_result.json")
-        Assume.assumeTrue(scanResultFile.exists().not())
+        Assert.assertTrue(scanResultFile.exists().not())
 
         try {
             // GIVEN

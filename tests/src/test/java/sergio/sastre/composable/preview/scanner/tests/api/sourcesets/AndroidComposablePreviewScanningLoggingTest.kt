@@ -1,7 +1,6 @@
 package sergio.sastre.composable.preview.scanner.tests.api.sourcesets
 
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -47,7 +46,7 @@ class AndroidComposablePreviewScanningLoggingTest(
     fun `WHEN Scanning in a given source set THEN outputs root dir and package path of that source set classpath`() {
         // WHEN
         val file = File(classpath.rootDir, classpath.packagePath)
-        assumeTrue(file.exists())
+        assertTrue(file.exists())
 
         AndroidComposablePreviewScanner()
             .enableScanningLogs()

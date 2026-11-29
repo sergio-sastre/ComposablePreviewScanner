@@ -3,11 +3,10 @@ package sergio.sastre.composable.preview.scanner.tests.api.main.scanner
 import android.content.res.Configuration
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import sergio.sastre.composable.preview.scanner.AndroidStringProvider
-import org.junit.Assume.assumeFalse
-import org.junit.Assume.assumeTrue
 import org.junit.Test
 import sergio.sastre.composable.preview.scanner.AndroidStringConstructorParameterProvider
 import sergio.sastre.composable.preview.scanner.ListProvider
@@ -47,7 +46,7 @@ class AndroidComposablePreviewScannerTest {
                 .getPreviews()
                 .map { it.previewInfo.toString() }
 
-        assumeTrue(includedPreviews.isNotEmpty())
+        assertTrue(includedPreviews.isNotEmpty())
 
         val multiplePreviews =
             AndroidComposablePreviewScanner()
@@ -55,8 +54,8 @@ class AndroidComposablePreviewScannerTest {
                 .getPreviews()
                 .map { it.previewInfo.toString() }
 
-        assumeTrue(includedPlusMultiplePreviews.size > includedPreviews.size)
-        assumeTrue(includedPlusMultiplePreviews.size > multiplePreviews.size)
+        assertTrue(includedPlusMultiplePreviews.size > includedPreviews.size)
+        assertTrue(includedPlusMultiplePreviews.size > multiplePreviews.size)
 
         assert(includedPlusMultiplePreviews.containsAll(includedPreviews + multiplePreviews))
         assert(includedPlusMultiplePreviews.size == (includedPreviews + multiplePreviews).size)
@@ -96,7 +95,7 @@ class AndroidComposablePreviewScannerTest {
                 .getPreviews()
                 .map { it.toString() }
 
-        assumeTrue(includedPreviews.size < allPreviews.size)
+        assertTrue(includedPreviews.size < allPreviews.size)
 
         assert(allPreviews.containsAll(includedPreviews))
     }
@@ -115,7 +114,7 @@ class AndroidComposablePreviewScannerTest {
                 .getPreviews()
                 .map { it.toString() }
 
-        assumeTrue(nestedPreviews.size < includedPreviews.size)
+        assertTrue(nestedPreviews.size < includedPreviews.size)
 
         assert(includedPreviews.containsAll(nestedPreviews))
     }
@@ -137,8 +136,8 @@ class AndroidComposablePreviewScannerTest {
                 .getPreviews()
                 .map { it.toString() }
 
-        assumeTrue(nestedPreviews.isNotEmpty())
-        assumeTrue(includedPreviewsWithoutNested.isNotEmpty())
+        assertTrue(nestedPreviews.isNotEmpty())
+        assertTrue(includedPreviewsWithoutNested.isNotEmpty())
 
         assert(includedPreviewsWithoutNested.none { nestedPreviews.contains(it) })
     }
@@ -157,7 +156,7 @@ class AndroidComposablePreviewScannerTest {
                 .filterPreviews { it.apiLevel >= 30 }
                 .getPreviews()
 
-        assumeTrue(allPreviews.any { it.previewInfo.apiLevel < 30 })
+        assertTrue(allPreviews.any { it.previewInfo.apiLevel < 30 })
 
         assert(previews30Plus.all { it.previewInfo.apiLevel >= 30 })
     }
@@ -190,8 +189,8 @@ class AndroidComposablePreviewScannerTest {
             previewsInExcludedPackage.filter { it.getAnnotation<ExcludeScreenshot>() != null }
 
         // All previews contain ExcludedScreenshot
-        assumeTrue(previewsWithExcludeScreenshotAnnotation.size == previewsInExcludedPackage.size)
-        assumeTrue(previewsInExcludedPackage.size > previewsWithoutExcludeScreenshotAnnotation.size)
+        assertTrue(previewsWithExcludeScreenshotAnnotation.size == previewsInExcludedPackage.size)
+        assertTrue(previewsInExcludedPackage.size > previewsWithoutExcludeScreenshotAnnotation.size)
 
         assert(previewsWithoutExcludeScreenshotAnnotation.isEmpty())
     }
@@ -214,8 +213,8 @@ class AndroidComposablePreviewScannerTest {
             previewsInIncludedPackage.filter { it.getAnnotation<IncludeScreenshot>() == null }
 
         // Some previews contain IncludeScreenshot
-        assumeTrue(previewsWithoutIncludeScreenshotAnnotation.isNotEmpty())
-        assumeTrue(previewsInIncludedPackage.size > previewsWithIncludedScreenshotAnnotation.size)
+        assertTrue(previewsWithoutIncludeScreenshotAnnotation.isNotEmpty())
+        assertTrue(previewsInIncludedPackage.size > previewsWithIncludedScreenshotAnnotation.size)
 
         assert(previewsWithIncludedScreenshotAnnotation.isNotEmpty())
     }
@@ -290,7 +289,7 @@ class AndroidComposablePreviewScannerTest {
                 .scanPackageTrees("sergio.sastre.composable.preview.scanner.android.duplicates") // could take any other without previews
                 .getPreviews()
 
-        assumeTrue(preview.size == 1)
+        assertTrue(preview.size == 1)
         assert(preview.first().previewIndex == null)
     }
 
@@ -299,7 +298,7 @@ class AndroidComposablePreviewScannerTest {
         val scanResultFile =
             testFilePath(ScanResultFileName.ANDROID_COMPOSABLE_PREVIEW_SCANNER_TEST)
         scanResultFile.delete()
-        assumeFalse(scanResultFile.exists())
+        assertFalse(scanResultFile.exists())
 
         AndroidComposablePreviewScanner()
             .scanFile(scanResultFile)
@@ -309,7 +308,7 @@ class AndroidComposablePreviewScannerTest {
     @Test
     fun `GIVEN preview parameters with StringProvider but limit 1 THEN it creates only 1 preview with index 0`() {
         val stringProviderValues = AndroidStringProvider().values.toList()
-        assumeTrue(stringProviderValues.size > 1)
+        assertTrue(stringProviderValues.size > 1)
 
         val previewsWithParameterLimit1 =
             AndroidComposablePreviewScanner()
@@ -325,7 +324,7 @@ class AndroidComposablePreviewScannerTest {
     @Test
     fun `GIVEN preview parameters with StringProvider but limit -1 THEN it returns no preview`() {
         val stringProviderValues = AndroidStringProvider().values.toList()
-        assumeTrue(stringProviderValues.size > 1)
+        assertTrue(stringProviderValues.size > 1)
 
         val previewsWithParameterLimitLessThan0 =
             AndroidComposablePreviewScanner()
@@ -339,8 +338,8 @@ class AndroidComposablePreviewScannerTest {
     @Test
     fun `GIVEN preview parameters with StringProvider but limit greater than values size THEN it returns as many previews as values`() {
         val stringProviderValues = AndroidStringProvider().values.toList()
-        assumeTrue(stringProviderValues.size > 1)
-        assumeTrue(stringProviderValues.size < 4)
+        assertTrue(stringProviderValues.size > 1)
+        assertTrue(stringProviderValues.size < 4)
 
         val previewsWithParameterLimitGreaterThanValuesSize =
             AndroidComposablePreviewScanner()
@@ -355,8 +354,8 @@ class AndroidComposablePreviewScannerTest {
     fun `GIVEN 2 previews with same method Name but different params are considered different`() {
         val stringProviderValues = AndroidStringProvider().values.toList()
         val listProviderValues = ListProvider().values.toList()
-        assumeTrue(stringProviderValues.size == 3)
-        assumeTrue(listProviderValues.size == 1)
+        assertTrue(stringProviderValues.size == 3)
+        assertTrue(listProviderValues.size == 1)
 
         val previewsWithSameMethodName =
             AndroidComposablePreviewScanner()
@@ -496,7 +495,7 @@ class AndroidComposablePreviewScannerTest {
                 .includeAnnotationInfoForAllOf(ScreenshotTestConfig::class.java)
                 .getPreviews()
 
-        assumeTrue(previewWithExtraAnnotation.size == 1)
+        assertTrue(previewWithExtraAnnotation.size == 1)
 
         val extraAnnotation =
             previewWithExtraAnnotation.first().getAnnotation<ScreenshotTestConfig>()

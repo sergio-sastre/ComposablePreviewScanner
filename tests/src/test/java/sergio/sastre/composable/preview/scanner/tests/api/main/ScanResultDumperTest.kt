@@ -3,7 +3,6 @@ package sergio.sastre.composable.preview.scanner.tests.api.main
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeFalse
 import org.junit.Test
 import sergio.sastre.composable.preview.scanner.android.AndroidComposablePreviewScanner
 import sergio.sastre.composable.preview.scanner.core.scanner.config.classpath.Classpath
@@ -23,7 +22,7 @@ class ScanResultDumperTest {
     fun `GIVEN a scan result file doesn't exist WHEN scan result for all previews is dumped into that file THEN that file exists and contains all previews`() {
         val scanResultFile = testFilePath(ScanResultFileName.SCAN_RESULT_DUMPER_TEST)
         scanResultFile.delete()
-        assumeFalse(scanResultFile.exists())
+        assertFalse(scanResultFile.exists())
 
         try {
             ScanResultDumper()
@@ -55,7 +54,7 @@ class ScanResultDumperTest {
             variantName = "debug"
         )
         scanResultFile.delete()
-        assumeFalse(scanResultFile.exists())
+        assertFalse(scanResultFile.exists())
 
         try {
             ScanResultDumper()
@@ -83,7 +82,7 @@ class ScanResultDumperTest {
             variantName = "debug"
         )
         scanResultFile.delete()
-        assumeFalse(scanResultFile.exists())
+        assertFalse(scanResultFile.exists())
 
         try {
             ScanResultDumper()
@@ -119,7 +118,7 @@ class ScanResultDumperTest {
             variantName = "debug"
         )
         scanResultFile.delete()
-        assumeFalse(scanResultFile.exists())
+        assertFalse(scanResultFile.exists())
 
         try {
             ScanResultDumper()
@@ -200,7 +199,7 @@ class ScanResultDumperTest {
         )
         scanResultFile.delete()
         customPreviewsFile.delete()
-        assumeFalse(scanResultFile.exists())
+        assertFalse(scanResultFile.exists())
 
         try {
             ScanResultDumper()

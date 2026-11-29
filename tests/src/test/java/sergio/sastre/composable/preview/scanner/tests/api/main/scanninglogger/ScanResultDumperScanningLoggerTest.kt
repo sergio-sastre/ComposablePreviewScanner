@@ -1,7 +1,6 @@
 package sergio.sastre.composable.preview.scanner.tests.api.main.scanninglogger
 
 import org.junit.Assert
-import org.junit.Assume.assumeFalse
 import org.junit.Rule
 import org.junit.Test
 import sergio.sastre.composable.preview.scanner.core.annotations.RequiresShowStandardStreams
@@ -24,7 +23,7 @@ class ScanResultDumperScanningLoggerTest {
         // WHEN
         val scanResultFile = testFilePath(ScanResultFileName.SCAN_RESULT_DUMPER_SCANNING_LOGGER_TEST)
         scanResultFile.delete()
-        assumeFalse(scanResultFile.exists())
+        Assert.assertFalse(scanResultFile.exists())
 
         try {
             ScanResultDumper()
@@ -49,7 +48,7 @@ class ScanResultDumperScanningLoggerTest {
         // WHEN
         val scanResultFile = testFilePath(ScanResultFileName.SCAN_RESULT_DUMPER_SCANNING_LOGGER_TEST)
         scanResultFile.delete()
-        assumeFalse(scanResultFile.exists())
+        Assert.assertFalse(scanResultFile.exists())
 
         try {
             ScanResultDumper()
@@ -95,7 +94,7 @@ class ScanResultDumperScanningLoggerTest {
         // WHEN
         val scanResultFile = testFilePath(ScanResultFileName.SCAN_RESULT_DUMPER_SCANNING_LOGGER_TEST)
         scanResultFile.delete()
-        assumeFalse(scanResultFile.exists())
+        Assert.assertFalse(scanResultFile.exists())
 
         try {
             ScanResultDumper()
@@ -148,8 +147,8 @@ class ScanResultDumperScanningLoggerTest {
         )
         scanResultFile.delete()
         customPreviewsFile.delete()
-        assumeFalse(scanResultFile.exists())
-        assumeFalse(customPreviewsFile.exists())
+        Assert.assertFalse(scanResultFile.exists())
+        Assert.assertFalse(customPreviewsFile.exists())
 
         try {
             ScanResultDumper()
