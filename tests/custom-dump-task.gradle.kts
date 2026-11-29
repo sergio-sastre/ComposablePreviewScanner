@@ -8,7 +8,7 @@ dependencies {
     scanResultDumperClasspath(project(":scan-result-dumper-cli"))
 }
 
-tasks.register<JavaExec>("dumpMainSourceSetScanResult") {
+val dumpMainSourceSetScanResult = tasks.register<JavaExec>("dumpMainSourceSetScanResult") {
     description = "Dumps MAIN, SCREENSHOT_TEST, and ANDROID_TEST source set scan results into androidTest assets via JavaExec using ScanResultDumper"
     group = "Verification"
 
@@ -67,4 +67,8 @@ tasks.register<JavaExec>("dumpMainSourceSetScanResult") {
             )
         }
     )
+}
+
+tasks.matching { it.name == "mergeDebugAndroidTestAssets" }.configureEach {
+    dependsOn(dumpMainSourceSetScanResult)
 }
