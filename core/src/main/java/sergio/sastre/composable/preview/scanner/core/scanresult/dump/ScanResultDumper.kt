@@ -27,7 +27,7 @@ class ScanResultDumper {
         .enableMemoryMapping()
 
     private val scanResultLogger = ScanResultLogger()
-    private var customPreviewsClasspath: List<File> = emptyList()
+    private var externalPreviewsClasspath: List<File> = emptyList()
 
     /**
      * Enables logging of the scanning process, like the time it takes to scan and dump the results among others
@@ -45,10 +45,10 @@ class ScanResultDumper {
      * annotations (e.g. `@PreviewLightDark`, `@PreviewFontScale`, `@PreviewScreenSizes`,
      * `@WearPreviewDevices`), as well as custom preview annotations defined in other modules or libraries.
      */
-    fun setCustomPreviewsClasspath(
+    fun setExternalPreviewsClasspath(
         classpath: List<File>,
     ) = apply {
-        customPreviewsClasspath = classpath
+        externalPreviewsClasspath = classpath
     }
 
     /**
@@ -147,8 +147,8 @@ class ScanResultDumper {
                         (CustomPreviewsDefaults.PACKAGES + packageTreesOfCustomPreviews).distinct()
                     val customPreviewsScanResult = ClassGraph()
                         .apply {
-                            if (customPreviewsClasspath.isNotEmpty()) {
-                                overrideClasspath(customPreviewsClasspath)
+                            if (externalPreviewsClasspath.isNotEmpty()) {
+                                overrideClasspath(externalPreviewsClasspath)
                             }
                         }
                         .acceptPackages(*effectiveCustomPreviewPackages.toTypedArray())

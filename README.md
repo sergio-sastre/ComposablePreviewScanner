@@ -753,7 +753,7 @@ abstract class DumpPreviewsTask : DefaultTask() {
     abstract val moduleBuildDir: DirectoryProperty
 
     @get:org.gradle.api.tasks.Classpath
-    abstract val customPreviewsClasspath: ConfigurableFileCollection
+    abstract val externalPreviewsClasspath: ConfigurableFileCollection
 
     @get:OutputDirectory
     abstract val outputAssetsDir: DirectoryProperty
@@ -761,7 +761,7 @@ abstract class DumpPreviewsTask : DefaultTask() {
     @TaskAction
     fun dump() {
         ScanResultDumper()
-            .setCustomPreviewsClasspath(customPreviewsClasspath.files.toList())
+            .setExternalPreviewsClasspath(externalPreviewsClasspath.files.toList())
             .setTargetSourceSet(
                 Classpath(
                     sourceSet = SourceSet.MAIN,
@@ -782,7 +782,7 @@ val dumpPreviews by tasks.registering(DumpPreviewsTask::class) {
     compiledClassesDir.set(layout.buildDirectory.dir("tmp/kotlin-classes/debug"))
     moduleBuildDir.set(layout.buildDirectory)
     outputAssetsDir.set(layout.projectDirectory.dir("src/androidTest/assets"))
-    customPreviewsClasspath.from(
+    externalPreviewsClasspath.from(
         configurations.getByName("debugCompileClasspath").incoming.artifactView {
             attributes {
                 attribute(Attribute.of("artifactType", String::class.java), "android-classes-jar")
@@ -797,7 +797,7 @@ tasks.matching { it.name == "mergeDebugAndroidTestAssets" }.configureEach {
 }
 ```
 
-> **Note:** `setCustomPreviewsClasspath` is needed in a Gradle task even if you don't define your own custom preview annotations, because Gradle's `buildscript` classpath does not include your module's dependencies (including `androidx.compose.ui:ui-tooling-preview` and `androidx.wear.compose:compose-ui-tooling` for built-in multipreviews like `@PreviewLightDark`, `@PreviewFontScale`, `@PreviewScreenSizes`, or `@WearPreviewDevices`). You can also point `outputAssetsDir` to `layout.buildDirectory.dir("generated/scan-assets")` and register it via `androidComponents` (`variant.androidTest?.sources?.assets?.addGeneratedSourceDirectory(...)`) to avoid writing into `src/`.
+> **Note:** `setExternalPreviewsClasspath` is needed in a Gradle task even if you don't define your own custom preview annotations, because Gradle's `buildscript` classpath does not include your module's dependencies (including `androidx.compose.ui:ui-tooling-preview` and `androidx.wear.compose:compose-ui-tooling` for built-in multipreviews like `@PreviewLightDark`, `@PreviewFontScale`, `@PreviewScreenSizes`, or `@WearPreviewDevices`). You can also point `outputAssetsDir` to `layout.buildDirectory.dir("generated/scan-assets")` and register it via `androidComponents` (`variant.androidTest?.sources?.assets?.addGeneratedSourceDirectory(...)`) to avoid writing into `src/`.
 
 <details>
 <summary>Alternative: Run the scan in a unit test</summary>

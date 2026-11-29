@@ -29,7 +29,7 @@ fun main(args: Array<String>) {
     cliArgs.specs.forEach { spec ->
         ScanResultDumper()
             .enableScanningLogs()
-            .setCustomPreviewsClasspath(cliArgs.customPreviewsClasspath)
+            .setExternalPreviewsClasspath(cliArgs.customPreviewsClasspath)
             .setTargetSourceSet(Classpath(spec.sourceSet))
             .scanPackageTrees(spec.packageTree)
             .dumpScanResultToFileInAssets(
