@@ -340,6 +340,27 @@ class DevicePreviewInfoParserTest {
         )
     }
 
+    enum class CustomHasMicrophone(
+        val deviceSpec: String,
+        val expectedValue: Boolean
+    ) {
+        NoHasMicrophone("spec:height=200dp,width=100dp", true),
+        True("spec:hasMicrophone=true$DIMENS_DP", true),
+        False("spec:hasMicrophone=false$DIMENS_DP", false),
+    }
+
+    @Test
+    fun `GIVEN Has microphone, extract its value`(
+        @TestParameter customHasMicrophone: CustomHasMicrophone
+    ) {
+        val expectedDevice =
+            DevicePreviewInfoParser.parse(customHasMicrophone.deviceSpec)!!
+
+        assert(
+            expectedDevice.hasMicrophone == customHasMicrophone.expectedValue
+        )
+    }
+
     enum class DeviceParent(
         val deviceSpec: String,
         val expectedOrientation: Orientation,

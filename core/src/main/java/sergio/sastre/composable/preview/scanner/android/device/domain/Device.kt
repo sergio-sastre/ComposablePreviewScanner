@@ -20,7 +20,8 @@ data class Device(
     val pointerPrecision: PointerPrecision = PointerPrecision.COARSE,
     val keyboardKind: KeyboardKind = KeyboardKind.VIRTUAL,
     val viewingDistance: ViewingDistance = ViewingDistance.NEAR,
-    val hasCamera: Boolean = true
+    val hasCamera: Boolean = true,
+    val hasMicrophone: Boolean = true
 ) {
 
     fun inDp(): Device = this.copy(
