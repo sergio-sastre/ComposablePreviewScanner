@@ -19,7 +19,8 @@ data class Device(
     val windowPosture: WindowPosture = WindowPosture.FLAT,
     val pointerPrecision: PointerPrecision = PointerPrecision.COARSE,
     val keyboardKind: KeyboardKind = KeyboardKind.VIRTUAL,
-    val viewingDistance: ViewingDistance = ViewingDistance.NEAR
+    val viewingDistance: ViewingDistance = ViewingDistance.NEAR,
+    val hasCamera: Boolean = true
 ) {
 
     fun inDp(): Device = this.copy(

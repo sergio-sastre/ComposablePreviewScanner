@@ -319,6 +319,27 @@ class DevicePreviewInfoParserTest {
         )
     }
 
+    enum class CustomHasCamera(
+        val deviceSpec: String,
+        val expectedValue: Boolean
+    ) {
+        NoHasCamera("spec:height=200dp,width=100dp", true),
+        True("spec:hasCamera=true$DIMENS_DP", true),
+        False("spec:hasCamera=false$DIMENS_DP", false),
+    }
+
+    @Test
+    fun `GIVEN Has camera, extract its value`(
+        @TestParameter customHasCamera: CustomHasCamera
+    ) {
+        val expectedDevice =
+            DevicePreviewInfoParser.parse(customHasCamera.deviceSpec)!!
+
+        assert(
+            expectedDevice.hasCamera == customHasCamera.expectedValue
+        )
+    }
+
     enum class DeviceParent(
         val deviceSpec: String,
         val expectedOrientation: Orientation,
