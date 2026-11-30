@@ -779,6 +779,7 @@ class DevicePreviewInfoParserTest {
         XRHeadset("name:XR Headset", RobolectricDeviceQualifiers.XRHeadset),
         XRGlasses("name:XR Glasses", RobolectricDeviceQualifiers.XRGlasses),
         AIGlasses("name:AI Glasses", RobolectricDeviceQualifiers.AIGlasses),
+        DisplayGlasses("name:Display Glasses", RobolectricDeviceQualifiers.AIGlasses),
     }
 
     @Test
@@ -830,6 +831,32 @@ class DevicePreviewInfoParserTest {
         )
         assertEquals(
             expectedDeviceFromId.orientation, LANDSCAPE
+        )
+    }
+
+    enum class RenamedDeviceIdentifierResolution(
+        val device: String,
+        val expectedIdentifier: Identifier,
+    ) {
+        WearOSRectangular(
+            device = "name:Wear OS Rectangular",
+            expectedIdentifier = Identifier(id = "wearos_rect", name = "Wear OS Rectangular"),
+        ),
+        DisplayGlasses(
+            device = "id:ai_glasses_device",
+            expectedIdentifier = Identifier(id = "ai_glasses_device", name = "Display Glasses"),
+        ),
+    }
+
+    @Test
+    fun `GIVEN shared id or name with deprecated device, THEN resolves to updated identifier`(
+        @TestParameter renamedDevice: RenamedDeviceIdentifierResolution
+    ) {
+        val parsedDevice = DevicePreviewInfoParser.parse(renamedDevice.device)
+
+        assertEquals(
+            renamedDevice.expectedIdentifier,
+            parsedDevice?.identifier
         )
     }
 
