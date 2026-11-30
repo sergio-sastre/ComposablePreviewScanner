@@ -13,8 +13,6 @@ dependencies {
     compileOnly(libs.androidx.compose.runtime)
     implementation(libs.kotlin.reflect)
     implementation(libs.classgraph)
-    testImplementation(libs.junit)
-    testCompileOnly(libs.androidx.compose.runtime)
 }
 
 //https://www.talentica.com/blogs/publish-your-android-library-on-jitpack-for-better-reachability/
