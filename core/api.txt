@@ -38,10 +38,16 @@ package sergio.sastre.composable.preview.scanner.android.device.domain {
   }
 
   public final class Device {
-    ctor public Device(sergio.sastre.composable.preview.scanner.android.device.domain.Identifier? identifier, sergio.sastre.composable.preview.scanner.android.device.domain.Dimensions dimensions, int densityDpi, sergio.sastre.composable.preview.scanner.android.device.domain.Orientation orientation, sergio.sastre.composable.preview.scanner.android.device.domain.Shape shape, optional sergio.sastre.composable.preview.scanner.android.device.domain.ChinSize chinSize, optional sergio.sastre.composable.preview.scanner.android.device.domain.Type? type, optional sergio.sastre.composable.preview.scanner.android.device.domain.ScreenRatio screenRatio, optional sergio.sastre.composable.preview.scanner.android.device.domain.ScreenSize screenSize, optional sergio.sastre.composable.preview.scanner.android.device.domain.Cutout cutout, optional sergio.sastre.composable.preview.scanner.android.device.domain.Navigation navigation);
+    ctor public Device(sergio.sastre.composable.preview.scanner.android.device.domain.Identifier? identifier, sergio.sastre.composable.preview.scanner.android.device.domain.Dimensions dimensions, int densityDpi, sergio.sastre.composable.preview.scanner.android.device.domain.Orientation orientation, sergio.sastre.composable.preview.scanner.android.device.domain.Shape shape, optional sergio.sastre.composable.preview.scanner.android.device.domain.ChinSize chinSize, optional sergio.sastre.composable.preview.scanner.android.device.domain.Type? type, optional sergio.sastre.composable.preview.scanner.android.device.domain.ScreenRatio screenRatio, optional sergio.sastre.composable.preview.scanner.android.device.domain.ScreenSize screenSize, optional sergio.sastre.composable.preview.scanner.android.device.domain.Cutout cutout, optional sergio.sastre.composable.preview.scanner.android.device.domain.Navigation navigation, optional sergio.sastre.composable.preview.scanner.android.device.domain.WindowPosture windowPosture, optional sergio.sastre.composable.preview.scanner.android.device.domain.PointerPrecision pointerPrecision, optional sergio.sastre.composable.preview.scanner.android.device.domain.KeyboardKind keyboardKind, optional sergio.sastre.composable.preview.scanner.android.device.domain.ViewingDistance viewingDistance, optional boolean hasCamera, optional boolean hasMicrophone);
     method public sergio.sastre.composable.preview.scanner.android.device.domain.Identifier? component1();
     method public sergio.sastre.composable.preview.scanner.android.device.domain.Cutout component10();
     method public sergio.sastre.composable.preview.scanner.android.device.domain.Navigation component11();
+    method public sergio.sastre.composable.preview.scanner.android.device.domain.WindowPosture component12();
+    method public sergio.sastre.composable.preview.scanner.android.device.domain.PointerPrecision component13();
+    method public sergio.sastre.composable.preview.scanner.android.device.domain.KeyboardKind component14();
+    method public sergio.sastre.composable.preview.scanner.android.device.domain.ViewingDistance component15();
+    method public boolean component16();
+    method public boolean component17();
     method public sergio.sastre.composable.preview.scanner.android.device.domain.Dimensions component2();
     method public int component3();
     method public sergio.sastre.composable.preview.scanner.android.device.domain.Orientation component4();
@@ -50,19 +56,25 @@ package sergio.sastre.composable.preview.scanner.android.device.domain {
     method public sergio.sastre.composable.preview.scanner.android.device.domain.Type? component7();
     method public sergio.sastre.composable.preview.scanner.android.device.domain.ScreenRatio component8();
     method public sergio.sastre.composable.preview.scanner.android.device.domain.ScreenSize component9();
-    method public sergio.sastre.composable.preview.scanner.android.device.domain.Device copy(optional sergio.sastre.composable.preview.scanner.android.device.domain.Identifier? identifier, optional sergio.sastre.composable.preview.scanner.android.device.domain.Dimensions dimensions, optional int densityDpi, optional sergio.sastre.composable.preview.scanner.android.device.domain.Orientation orientation, optional sergio.sastre.composable.preview.scanner.android.device.domain.Shape shape, optional sergio.sastre.composable.preview.scanner.android.device.domain.ChinSize chinSize, optional sergio.sastre.composable.preview.scanner.android.device.domain.Type? type, optional sergio.sastre.composable.preview.scanner.android.device.domain.ScreenRatio screenRatio, optional sergio.sastre.composable.preview.scanner.android.device.domain.ScreenSize screenSize, optional sergio.sastre.composable.preview.scanner.android.device.domain.Cutout cutout, optional sergio.sastre.composable.preview.scanner.android.device.domain.Navigation navigation);
+    method public sergio.sastre.composable.preview.scanner.android.device.domain.Device copy(optional sergio.sastre.composable.preview.scanner.android.device.domain.Identifier? identifier, optional sergio.sastre.composable.preview.scanner.android.device.domain.Dimensions dimensions, optional int densityDpi, optional sergio.sastre.composable.preview.scanner.android.device.domain.Orientation orientation, optional sergio.sastre.composable.preview.scanner.android.device.domain.Shape shape, optional sergio.sastre.composable.preview.scanner.android.device.domain.ChinSize chinSize, optional sergio.sastre.composable.preview.scanner.android.device.domain.Type? type, optional sergio.sastre.composable.preview.scanner.android.device.domain.ScreenRatio screenRatio, optional sergio.sastre.composable.preview.scanner.android.device.domain.ScreenSize screenSize, optional sergio.sastre.composable.preview.scanner.android.device.domain.Cutout cutout, optional sergio.sastre.composable.preview.scanner.android.device.domain.Navigation navigation, optional sergio.sastre.composable.preview.scanner.android.device.domain.WindowPosture windowPosture, optional sergio.sastre.composable.preview.scanner.android.device.domain.PointerPrecision pointerPrecision, optional sergio.sastre.composable.preview.scanner.android.device.domain.KeyboardKind keyboardKind, optional sergio.sastre.composable.preview.scanner.android.device.domain.ViewingDistance viewingDistance, optional boolean hasCamera, optional boolean hasMicrophone);
     method public boolean equals(java.lang.Object? other);
     method @InaccessibleFromKotlin public sergio.sastre.composable.preview.scanner.android.device.domain.ChinSize getChinSize();
     method @InaccessibleFromKotlin public sergio.sastre.composable.preview.scanner.android.device.domain.Cutout getCutout();
     method @InaccessibleFromKotlin public int getDensityDpi();
     method @InaccessibleFromKotlin public sergio.sastre.composable.preview.scanner.android.device.domain.Dimensions getDimensions();
+    method @InaccessibleFromKotlin public boolean getHasCamera();
+    method @InaccessibleFromKotlin public boolean getHasMicrophone();
     method @InaccessibleFromKotlin public sergio.sastre.composable.preview.scanner.android.device.domain.Identifier? getIdentifier();
+    method @InaccessibleFromKotlin public sergio.sastre.composable.preview.scanner.android.device.domain.KeyboardKind getKeyboardKind();
     method @InaccessibleFromKotlin public sergio.sastre.composable.preview.scanner.android.device.domain.Navigation getNavigation();
     method @InaccessibleFromKotlin public sergio.sastre.composable.preview.scanner.android.device.domain.Orientation getOrientation();
+    method @InaccessibleFromKotlin public sergio.sastre.composable.preview.scanner.android.device.domain.PointerPrecision getPointerPrecision();
     method @InaccessibleFromKotlin public sergio.sastre.composable.preview.scanner.android.device.domain.ScreenRatio getScreenRatio();
     method @InaccessibleFromKotlin public sergio.sastre.composable.preview.scanner.android.device.domain.ScreenSize getScreenSize();
     method @InaccessibleFromKotlin public sergio.sastre.composable.preview.scanner.android.device.domain.Shape getShape();
     method @InaccessibleFromKotlin public sergio.sastre.composable.preview.scanner.android.device.domain.Type? getType();
+    method @InaccessibleFromKotlin public sergio.sastre.composable.preview.scanner.android.device.domain.ViewingDistance getViewingDistance();
+    method @InaccessibleFromKotlin public sergio.sastre.composable.preview.scanner.android.device.domain.WindowPosture getWindowPosture();
     method public int hashCode();
     method public sergio.sastre.composable.preview.scanner.android.device.domain.Device inDp();
     method public sergio.sastre.composable.preview.scanner.android.device.domain.Device inPx();
@@ -71,13 +83,19 @@ package sergio.sastre.composable.preview.scanner.android.device.domain {
     property public sergio.sastre.composable.preview.scanner.android.device.domain.Cutout cutout;
     property public int densityDpi;
     property public sergio.sastre.composable.preview.scanner.android.device.domain.Dimensions dimensions;
+    property public boolean hasCamera;
+    property public boolean hasMicrophone;
     property public sergio.sastre.composable.preview.scanner.android.device.domain.Identifier? identifier;
+    property public sergio.sastre.composable.preview.scanner.android.device.domain.KeyboardKind keyboardKind;
     property public sergio.sastre.composable.preview.scanner.android.device.domain.Navigation navigation;
     property public sergio.sastre.composable.preview.scanner.android.device.domain.Orientation orientation;
+    property public sergio.sastre.composable.preview.scanner.android.device.domain.PointerPrecision pointerPrecision;
     property public sergio.sastre.composable.preview.scanner.android.device.domain.ScreenRatio screenRatio;
     property public sergio.sastre.composable.preview.scanner.android.device.domain.ScreenSize screenSize;
     property public sergio.sastre.composable.preview.scanner.android.device.domain.Shape shape;
     property public sergio.sastre.composable.preview.scanner.android.device.domain.Type? type;
+    property public sergio.sastre.composable.preview.scanner.android.device.domain.ViewingDistance viewingDistance;
+    property public sergio.sastre.composable.preview.scanner.android.device.domain.WindowPosture windowPosture;
   }
 
   public final class Dimensions {
@@ -127,7 +145,7 @@ package sergio.sastre.composable.preview.scanner.android.device.domain {
   }
 
   public static final class Identifier.Companion {
-    method @InaccessibleFromKotlin public sergio.sastre.composable.preview.scanner.android.device.domain.Identifier getAI_GLASSES();
+    method @InaccessibleFromKotlin @Deprecated public sergio.sastre.composable.preview.scanner.android.device.domain.Identifier getAI_GLASSES();
     method @InaccessibleFromKotlin public sergio.sastre.composable.preview.scanner.android.device.domain.Identifier getAUTOMOTIVE_1024DP_LANDSCAPE();
     method @InaccessibleFromKotlin public sergio.sastre.composable.preview.scanner.android.device.domain.Identifier getAUTOMOTIVE_1080DP_LANDSCAPE();
     method @InaccessibleFromKotlin public sergio.sastre.composable.preview.scanner.android.device.domain.Identifier getAUTOMOTIVE_1408DP_LANDSCAPE();
@@ -137,6 +155,7 @@ package sergio.sastre.composable.preview.scanner.android.device.domain {
     method @InaccessibleFromKotlin public sergio.sastre.composable.preview.scanner.android.device.domain.Identifier getAUTOMOTIVE_LARGE_PORTRAIT();
     method @InaccessibleFromKotlin public sergio.sastre.composable.preview.scanner.android.device.domain.Identifier getAUTOMOTIVE_PORTRAIT();
     method @InaccessibleFromKotlin public sergio.sastre.composable.preview.scanner.android.device.domain.Identifier getAUTOMOTIVE_ULTRAWIDE();
+    method @InaccessibleFromKotlin public sergio.sastre.composable.preview.scanner.android.device.domain.Identifier getDISPLAY_GLASSES();
     method @InaccessibleFromKotlin public sergio.sastre.composable.preview.scanner.android.device.domain.Identifier getFOLD_IN_WITH_OUTER_DISPLAY_7_6IN();
     method @InaccessibleFromKotlin public sergio.sastre.composable.preview.scanner.android.device.domain.Identifier getFOLD_OUT_8IN();
     method @InaccessibleFromKotlin public sergio.sastre.composable.preview.scanner.android.device.domain.Identifier getFREEFORM_13_5IN();
@@ -221,7 +240,7 @@ package sergio.sastre.composable.preview.scanner.android.device.domain {
     method @InaccessibleFromKotlin @Deprecated public sergio.sastre.composable.preview.scanner.android.device.domain.Identifier getXR_DEVICE();
     method @InaccessibleFromKotlin public sergio.sastre.composable.preview.scanner.android.device.domain.Identifier getXR_GLASSES();
     method @InaccessibleFromKotlin public sergio.sastre.composable.preview.scanner.android.device.domain.Identifier getXR_HEADSET();
-    property public sergio.sastre.composable.preview.scanner.android.device.domain.Identifier AI_GLASSES;
+    property @Deprecated public sergio.sastre.composable.preview.scanner.android.device.domain.Identifier AI_GLASSES;
     property public sergio.sastre.composable.preview.scanner.android.device.domain.Identifier AUTOMOTIVE_1024DP_LANDSCAPE;
     property public sergio.sastre.composable.preview.scanner.android.device.domain.Identifier AUTOMOTIVE_1080DP_LANDSCAPE;
     property public sergio.sastre.composable.preview.scanner.android.device.domain.Identifier AUTOMOTIVE_1408DP_LANDSCAPE;
@@ -231,6 +250,7 @@ package sergio.sastre.composable.preview.scanner.android.device.domain {
     property public sergio.sastre.composable.preview.scanner.android.device.domain.Identifier AUTOMOTIVE_LARGE_PORTRAIT;
     property public sergio.sastre.composable.preview.scanner.android.device.domain.Identifier AUTOMOTIVE_PORTRAIT;
     property public sergio.sastre.composable.preview.scanner.android.device.domain.Identifier AUTOMOTIVE_ULTRAWIDE;
+    property public sergio.sastre.composable.preview.scanner.android.device.domain.Identifier DISPLAY_GLASSES;
     property public sergio.sastre.composable.preview.scanner.android.device.domain.Identifier FOLD_IN_WITH_OUTER_DISPLAY_7_6IN;
     property public sergio.sastre.composable.preview.scanner.android.device.domain.Identifier FOLD_OUT_8IN;
     property public sergio.sastre.composable.preview.scanner.android.device.domain.Identifier FREEFORM_13_5IN;
@@ -317,6 +337,14 @@ package sergio.sastre.composable.preview.scanner.android.device.domain {
     property public sergio.sastre.composable.preview.scanner.android.device.domain.Identifier XR_HEADSET;
   }
 
+  public enum KeyboardKind {
+    method @InaccessibleFromKotlin public java.lang.String getValue();
+    property public String value;
+    enum_constant public static final sergio.sastre.composable.preview.scanner.android.device.domain.KeyboardKind NONE;
+    enum_constant public static final sergio.sastre.composable.preview.scanner.android.device.domain.KeyboardKind PHYSICAL;
+    enum_constant public static final sergio.sastre.composable.preview.scanner.android.device.domain.KeyboardKind VIRTUAL;
+  }
+
   public enum Navigation {
     method @InaccessibleFromKotlin public java.lang.String getValue();
     property public String value;
@@ -329,6 +357,15 @@ package sergio.sastre.composable.preview.scanner.android.device.domain {
     property public String value;
     enum_constant public static final sergio.sastre.composable.preview.scanner.android.device.domain.Orientation LANDSCAPE;
     enum_constant public static final sergio.sastre.composable.preview.scanner.android.device.domain.Orientation PORTRAIT;
+  }
+
+  public enum PointerPrecision {
+    method @InaccessibleFromKotlin public java.lang.String getValue();
+    property public String value;
+    enum_constant public static final sergio.sastre.composable.preview.scanner.android.device.domain.PointerPrecision BLUNT;
+    enum_constant public static final sergio.sastre.composable.preview.scanner.android.device.domain.PointerPrecision COARSE;
+    enum_constant public static final sergio.sastre.composable.preview.scanner.android.device.domain.PointerPrecision FINE;
+    enum_constant public static final sergio.sastre.composable.preview.scanner.android.device.domain.PointerPrecision NONE;
   }
 
   public final class RobolectricDeviceQualifierBuilder {
@@ -371,6 +408,22 @@ package sergio.sastre.composable.preview.scanner.android.device.domain {
     property public String value;
     enum_constant public static final sergio.sastre.composable.preview.scanner.android.device.domain.Unit DP;
     enum_constant public static final sergio.sastre.composable.preview.scanner.android.device.domain.Unit PX;
+  }
+
+  public enum ViewingDistance {
+    method @InaccessibleFromKotlin public java.lang.String getValue();
+    property public String value;
+    enum_constant public static final sergio.sastre.composable.preview.scanner.android.device.domain.ViewingDistance FAR;
+    enum_constant public static final sergio.sastre.composable.preview.scanner.android.device.domain.ViewingDistance MEDIUM;
+    enum_constant public static final sergio.sastre.composable.preview.scanner.android.device.domain.ViewingDistance NEAR;
+  }
+
+  public enum WindowPosture {
+    method @InaccessibleFromKotlin public java.lang.String getValue();
+    property public String value;
+    enum_constant public static final sergio.sastre.composable.preview.scanner.android.device.domain.WindowPosture BOOK;
+    enum_constant public static final sergio.sastre.composable.preview.scanner.android.device.domain.WindowPosture FLAT;
+    enum_constant public static final sergio.sastre.composable.preview.scanner.android.device.domain.WindowPosture TABLETOP;
   }
 
 }
@@ -511,7 +564,8 @@ package sergio.sastre.composable.preview.scanner.android.device.types {
   public enum XR implements sergio.sastre.composable.preview.scanner.android.device.domain.GetDeviceByIdentifier<sergio.sastre.composable.preview.scanner.android.device.types.XR> {
     method @InaccessibleFromKotlin public sergio.sastre.composable.preview.scanner.android.device.domain.Device getDevice();
     property public sergio.sastre.composable.preview.scanner.android.device.domain.Device device;
-    enum_constant public static final sergio.sastre.composable.preview.scanner.android.device.types.XR AI_GLASSES;
+    enum_constant @Deprecated public static final sergio.sastre.composable.preview.scanner.android.device.types.XR AI_GLASSES;
+    enum_constant public static final sergio.sastre.composable.preview.scanner.android.device.types.XR DISPLAY_GLASSES;
     enum_constant @Deprecated public static final sergio.sastre.composable.preview.scanner.android.device.types.XR XR_DEVICE;
     enum_constant public static final sergio.sastre.composable.preview.scanner.android.device.types.XR XR_GLASSES;
     enum_constant public static final sergio.sastre.composable.preview.scanner.android.device.types.XR XR_HEADSET;
