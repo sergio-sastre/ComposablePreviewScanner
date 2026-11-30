@@ -10,11 +10,19 @@ import sergio.sastre.composable.preview.scanner.android.device.domain.Orientatio
 import sergio.sastre.composable.preview.scanner.android.device.domain.Orientation.PORTRAIT
 import sergio.sastre.composable.preview.scanner.android.device.domain.GetDeviceByIdentifier.Companion.findByDeviceId
 import sergio.sastre.composable.preview.scanner.android.device.domain.GetDeviceByIdentifier.Companion.findByDeviceName
+import sergio.sastre.composable.preview.scanner.android.device.domain.KeyboardKind
+import sergio.sastre.composable.preview.scanner.android.device.domain.KeyboardKind.VIRTUAL
 import sergio.sastre.composable.preview.scanner.android.device.domain.Navigation
 import sergio.sastre.composable.preview.scanner.android.device.domain.Orientation
+import sergio.sastre.composable.preview.scanner.android.device.domain.PointerPrecision
+import sergio.sastre.composable.preview.scanner.android.device.domain.PointerPrecision.COARSE
 import sergio.sastre.composable.preview.scanner.android.device.domain.Shape
 import sergio.sastre.composable.preview.scanner.android.device.domain.Type
 import sergio.sastre.composable.preview.scanner.android.device.domain.Unit
+import sergio.sastre.composable.preview.scanner.android.device.domain.ViewingDistance
+import sergio.sastre.composable.preview.scanner.android.device.domain.ViewingDistance.NEAR
+import sergio.sastre.composable.preview.scanner.android.device.domain.WindowPosture
+import sergio.sastre.composable.preview.scanner.android.device.domain.WindowPosture.FLAT
 import sergio.sastre.composable.preview.scanner.android.device.types.DEFAULT
 import sergio.sastre.composable.preview.scanner.android.device.types.Automotive
 import sergio.sastre.composable.preview.scanner.android.device.types.Desktop
@@ -146,6 +154,28 @@ private object GetCustomDevice {
         val cutout = spec["cutout"]
         val cutoutValue = cutout?.let { Cutout.entries.find { it.value == cutout } } ?: NONE
 
+        val windowPosture = spec["windowPosture"]
+        val windowPostureValue = windowPosture
+            ?.let { WindowPosture.entries.find { it.value == windowPosture } } ?: FLAT
+
+        val pointerPrecision = spec["pointerPrecision"]
+        val pointerPrecisionValue = pointerPrecision
+            ?.let { PointerPrecision.entries.find { it.value == pointerPrecision } } ?: COARSE
+
+        val keyboardKind = spec["keyboardKind"]
+        val keyboardKindValue = keyboardKind
+            ?.let { KeyboardKind.entries.find { it.value == keyboardKind } } ?: VIRTUAL
+
+        val viewingDistance = spec["viewingDistance"]
+        val viewingDistanceValue = viewingDistance
+            ?.let { ViewingDistance.entries.find { it.value == viewingDistance } } ?: NEAR
+
+        val hasCamera = spec["hasCamera"]
+        val hasCameraValue = hasCamera?.toBooleanStrictOrNull() ?: true
+
+        val hasMicrophone = spec["hasMicrophone"]
+        val hasMicrophoneValue = hasMicrophone?.toBooleanStrictOrNull() ?: true
+
         return Device(
             identifier = null,
             dimensions = dimensions,
@@ -156,6 +186,12 @@ private object GetCustomDevice {
             chinSize = chinSize,
             navigation = navigationValue,
             cutout = cutoutValue,
+            windowPosture = windowPostureValue,
+            pointerPrecision = pointerPrecisionValue,
+            keyboardKind = keyboardKindValue,
+            viewingDistance = viewingDistanceValue,
+            hasCamera = hasCameraValue,
+            hasMicrophone = hasMicrophoneValue
         )
     }
 

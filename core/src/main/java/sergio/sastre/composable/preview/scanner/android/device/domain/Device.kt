@@ -16,6 +16,12 @@ data class Device(
     val screenSize: ScreenSize = ScreenSizeCalculator.calculateFor(dimensions, densityDpi),
     val cutout: Cutout = NONE,
     val navigation: Navigation = GESTURE,
+    val windowPosture: WindowPosture = WindowPosture.FLAT,
+    val pointerPrecision: PointerPrecision = PointerPrecision.COARSE,
+    val keyboardKind: KeyboardKind = KeyboardKind.VIRTUAL,
+    val viewingDistance: ViewingDistance = ViewingDistance.NEAR,
+    val hasCamera: Boolean = true,
+    val hasMicrophone: Boolean = true
 ) {
 
     fun inDp(): Device = this.copy(
@@ -138,3 +144,28 @@ enum class Navigation(val value: String) {
 }
 
 enum class Type { PHONE, TABLET, DESKTOP, FOLDABLE, WEAR, CAR, TV, XR }
+
+enum class WindowPosture(val value: String) {
+    FLAT("flat"),
+    TABLETOP("tabletop"),
+    BOOK("book")
+}
+
+enum class PointerPrecision(val value: String) {
+    COARSE("coarse"),
+    FINE("fine"),
+    BLUNT("blunt"),
+    NONE("none")
+}
+
+enum class KeyboardKind(val value: String) {
+    VIRTUAL("virtual"),
+    PHYSICAL("physical"),
+    NONE("none")
+}
+
+enum class ViewingDistance(val value: String) {
+    NEAR("near"),
+    MEDIUM("medium"),
+    FAR("far")
+}

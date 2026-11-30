@@ -12,10 +12,12 @@ import sergio.sastre.composable.preview.scanner.android.device.domain.ChinSize
 import sergio.sastre.composable.preview.scanner.android.device.domain.Cutout
 import sergio.sastre.composable.preview.scanner.android.device.domain.Dimensions
 import sergio.sastre.composable.preview.scanner.android.device.domain.Identifier
+import sergio.sastre.composable.preview.scanner.android.device.domain.KeyboardKind
 import sergio.sastre.composable.preview.scanner.android.device.domain.Navigation
 import sergio.sastre.composable.preview.scanner.android.device.domain.Orientation
 import sergio.sastre.composable.preview.scanner.android.device.domain.Orientation.LANDSCAPE
 import sergio.sastre.composable.preview.scanner.android.device.domain.Orientation.PORTRAIT
+import sergio.sastre.composable.preview.scanner.android.device.domain.PointerPrecision
 import sergio.sastre.composable.preview.scanner.android.device.domain.Shape
 import sergio.sastre.composable.preview.scanner.android.device.domain.Shape.NOTROUND
 import sergio.sastre.composable.preview.scanner.android.device.domain.Shape.ROUND
@@ -26,6 +28,8 @@ import sergio.sastre.composable.preview.scanner.android.device.domain.Type.PHONE
 import sergio.sastre.composable.preview.scanner.android.device.domain.Type.TABLET
 import sergio.sastre.composable.preview.scanner.android.device.domain.Unit.DP
 import sergio.sastre.composable.preview.scanner.android.device.domain.Unit.PX
+import sergio.sastre.composable.preview.scanner.android.device.domain.ViewingDistance
+import sergio.sastre.composable.preview.scanner.android.device.domain.WindowPosture
 import sergio.sastre.composable.preview.scanner.android.device.types.Phone
 import sergio.sastre.composable.preview.scanner.android.device.types.XR
 
@@ -223,6 +227,137 @@ class DevicePreviewInfoParserTest {
 
         assert(
             expectedDevice.navigation == customNavigation.expectedNavigationValue
+        )
+    }
+
+    enum class CustomWindowPosture(
+        val deviceSpec: String,
+        val expectedValue: WindowPosture
+    ) {
+        None("spec:height=200dp,width=100dp", WindowPosture.FLAT),
+        Flat("spec:windowPosture=flat$DIMENS_DP", WindowPosture.FLAT),
+        Tabletop("spec:windowPosture=tabletop$DIMENS_DP", WindowPosture.TABLETOP),
+        Book("spec:windowPosture=book$DIMENS_DP", WindowPosture.BOOK),
+    }
+
+    @Test
+    fun `GIVEN Window posture, extract its value`(
+        @TestParameter customWindowPosture: CustomWindowPosture
+    ) {
+        val expectedDevice =
+            DevicePreviewInfoParser.parse(customWindowPosture.deviceSpec)!!
+
+        assert(
+            expectedDevice.windowPosture == customWindowPosture.expectedValue
+        )
+    }
+
+    enum class CustomPointerPrecision(
+        val deviceSpec: String,
+        val expectedValue: PointerPrecision
+    ) {
+        NoPointerPrecision("spec:height=200dp,width=100dp", PointerPrecision.COARSE),
+        Coarse("spec:pointerPrecision=coarse$DIMENS_DP", PointerPrecision.COARSE),
+        Fine("spec:pointerPrecision=fine$DIMENS_DP", PointerPrecision.FINE),
+        Blunt("spec:pointerPrecision=blunt$DIMENS_DP", PointerPrecision.BLUNT),
+        None("spec:pointerPrecision=none$DIMENS_DP", PointerPrecision.NONE),
+    }
+
+    @Test
+    fun `GIVEN Pointer precision, extract its value`(
+        @TestParameter customPointerPrecision: CustomPointerPrecision
+    ) {
+        val expectedDevice =
+            DevicePreviewInfoParser.parse(customPointerPrecision.deviceSpec)!!
+
+        assert(
+            expectedDevice.pointerPrecision == customPointerPrecision.expectedValue
+        )
+    }
+
+    enum class CustomKeyboardKind(
+        val deviceSpec: String,
+        val expectedValue: KeyboardKind
+    ) {
+        NoKeyboardKind("spec:height=200dp,width=100dp", KeyboardKind.VIRTUAL),
+        Virtual("spec:keyboardKind=virtual$DIMENS_DP", KeyboardKind.VIRTUAL),
+        Physical("spec:keyboardKind=physical$DIMENS_DP", KeyboardKind.PHYSICAL),
+        None("spec:keyboardKind=none$DIMENS_DP", KeyboardKind.NONE),
+    }
+
+    @Test
+    fun `GIVEN Keyboard kind, extract its value`(
+        @TestParameter customKeyboardKind: CustomKeyboardKind
+    ) {
+        val expectedDevice =
+            DevicePreviewInfoParser.parse(customKeyboardKind.deviceSpec)!!
+
+        assert(
+            expectedDevice.keyboardKind == customKeyboardKind.expectedValue
+        )
+    }
+
+    enum class CustomViewingDistance(
+        val deviceSpec: String,
+        val expectedValue: ViewingDistance
+    ) {
+        NoViewingDistance("spec:height=200dp,width=100dp", ViewingDistance.NEAR),
+        Near("spec:viewingDistance=near$DIMENS_DP", ViewingDistance.NEAR),
+        Medium("spec:viewingDistance=medium$DIMENS_DP", ViewingDistance.MEDIUM),
+        Far("spec:viewingDistance=far$DIMENS_DP", ViewingDistance.FAR),
+    }
+
+    @Test
+    fun `GIVEN Viewing distance, extract its value`(
+        @TestParameter customViewingDistance: CustomViewingDistance
+    ) {
+        val expectedDevice =
+            DevicePreviewInfoParser.parse(customViewingDistance.deviceSpec)!!
+
+        assert(
+            expectedDevice.viewingDistance == customViewingDistance.expectedValue
+        )
+    }
+
+    enum class CustomHasCamera(
+        val deviceSpec: String,
+        val expectedValue: Boolean
+    ) {
+        NoHasCamera("spec:height=200dp,width=100dp", true),
+        True("spec:hasCamera=true$DIMENS_DP", true),
+        False("spec:hasCamera=false$DIMENS_DP", false),
+    }
+
+    @Test
+    fun `GIVEN Has camera, extract its value`(
+        @TestParameter customHasCamera: CustomHasCamera
+    ) {
+        val expectedDevice =
+            DevicePreviewInfoParser.parse(customHasCamera.deviceSpec)!!
+
+        assert(
+            expectedDevice.hasCamera == customHasCamera.expectedValue
+        )
+    }
+
+    enum class CustomHasMicrophone(
+        val deviceSpec: String,
+        val expectedValue: Boolean
+    ) {
+        NoHasMicrophone("spec:height=200dp,width=100dp", true),
+        True("spec:hasMicrophone=true$DIMENS_DP", true),
+        False("spec:hasMicrophone=false$DIMENS_DP", false),
+    }
+
+    @Test
+    fun `GIVEN Has microphone, extract its value`(
+        @TestParameter customHasMicrophone: CustomHasMicrophone
+    ) {
+        val expectedDevice =
+            DevicePreviewInfoParser.parse(customHasMicrophone.deviceSpec)!!
+
+        assert(
+            expectedDevice.hasMicrophone == customHasMicrophone.expectedValue
         )
     }
 
@@ -644,6 +779,7 @@ class DevicePreviewInfoParserTest {
         XRHeadset("name:XR Headset", RobolectricDeviceQualifiers.XRHeadset),
         XRGlasses("name:XR Glasses", RobolectricDeviceQualifiers.XRGlasses),
         AIGlasses("name:AI Glasses", RobolectricDeviceQualifiers.AIGlasses),
+        DisplayGlasses("name:Display Glasses", RobolectricDeviceQualifiers.AIGlasses),
     }
 
     @Test
@@ -695,6 +831,32 @@ class DevicePreviewInfoParserTest {
         )
         assertEquals(
             expectedDeviceFromId.orientation, LANDSCAPE
+        )
+    }
+
+    enum class RenamedDeviceIdentifierResolution(
+        val device: String,
+        val expectedIdentifier: Identifier,
+    ) {
+        WearOSRectangular(
+            device = "name:Wear OS Rectangular",
+            expectedIdentifier = Identifier(id = "wearos_rect", name = "Wear OS Rectangular"),
+        ),
+        DisplayGlasses(
+            device = "id:ai_glasses_device",
+            expectedIdentifier = Identifier(id = "ai_glasses_device", name = "Display Glasses"),
+        ),
+    }
+
+    @Test
+    fun `GIVEN shared id or name with deprecated device, THEN resolves to updated identifier`(
+        @TestParameter renamedDevice: RenamedDeviceIdentifierResolution
+    ) {
+        val parsedDevice = DevicePreviewInfoParser.parse(renamedDevice.device)
+
+        assertEquals(
+            renamedDevice.expectedIdentifier,
+            parsedDevice?.identifier
         )
     }
 

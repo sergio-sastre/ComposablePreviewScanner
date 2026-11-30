@@ -26,6 +26,20 @@ private val XR_DEFAULT = Device(
     type = XR
 )
 
+private val DISPLAY_GLASSES_DEFAULT = Device(
+    identifier = null,
+    dimensions = Dimensions(
+        width = 450f,
+        height = 450f,
+        unit = PX
+    ),
+    densityDpi = 160,
+    orientation = LANDSCAPE,
+    shape = NOTROUND,
+    chinSize = ChinSize(0F, PX),
+    type = XR
+)
+
 enum class XR(
     override val device: Device
 ) : GetDeviceByIdentifier<XR> {
@@ -59,19 +73,15 @@ enum class XR(
         )
     ),
 
+    DISPLAY_GLASSES(
+        DISPLAY_GLASSES_DEFAULT.copy(identifier = Identifier.DISPLAY_GLASSES)
+    ),
+
+    @Deprecated(
+        message = "Replaced by DISPLAY_GLASSES in newer Android Studio versions",
+        replaceWith = ReplaceWith("XR.DISPLAY_GLASSES")
+    )
     AI_GLASSES(
-        device = Device(
-            identifier = Identifier.AI_GLASSES,
-            dimensions = Dimensions(
-                width = 450f,
-                height = 450f,
-                unit = PX
-            ),
-            densityDpi = 160,
-            orientation = LANDSCAPE,
-            shape = NOTROUND,
-            chinSize = ChinSize(0F, PX),
-            type = XR
-        )
+        DISPLAY_GLASSES_DEFAULT.copy(identifier = Identifier.AI_GLASSES)
     );
 }
