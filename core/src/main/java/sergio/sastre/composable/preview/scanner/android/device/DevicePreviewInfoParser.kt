@@ -10,6 +10,8 @@ import sergio.sastre.composable.preview.scanner.android.device.domain.Orientatio
 import sergio.sastre.composable.preview.scanner.android.device.domain.Orientation.PORTRAIT
 import sergio.sastre.composable.preview.scanner.android.device.domain.GetDeviceByIdentifier.Companion.findByDeviceId
 import sergio.sastre.composable.preview.scanner.android.device.domain.GetDeviceByIdentifier.Companion.findByDeviceName
+import sergio.sastre.composable.preview.scanner.android.device.domain.KeyboardKind
+import sergio.sastre.composable.preview.scanner.android.device.domain.KeyboardKind.VIRTUAL
 import sergio.sastre.composable.preview.scanner.android.device.domain.Navigation
 import sergio.sastre.composable.preview.scanner.android.device.domain.Orientation
 import sergio.sastre.composable.preview.scanner.android.device.domain.PointerPrecision
@@ -158,6 +160,10 @@ private object GetCustomDevice {
         val pointerPrecisionValue = pointerPrecision
             ?.let { PointerPrecision.entries.find { it.value == pointerPrecision } } ?: COARSE
 
+        val keyboardKind = spec["keyboardKind"]
+        val keyboardKindValue = keyboardKind
+            ?.let { KeyboardKind.entries.find { it.value == keyboardKind } } ?: VIRTUAL
+
         return Device(
             identifier = null,
             dimensions = dimensions,
@@ -169,7 +175,8 @@ private object GetCustomDevice {
             navigation = navigationValue,
             cutout = cutoutValue,
             windowPosture = windowPostureValue,
-            pointerPrecision = pointerPrecisionValue
+            pointerPrecision = pointerPrecisionValue,
+            keyboardKind = keyboardKindValue
         )
     }
 
