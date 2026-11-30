@@ -16,6 +16,7 @@ import sergio.sastre.composable.preview.scanner.android.device.domain.Navigation
 import sergio.sastre.composable.preview.scanner.android.device.domain.Orientation
 import sergio.sastre.composable.preview.scanner.android.device.domain.Orientation.LANDSCAPE
 import sergio.sastre.composable.preview.scanner.android.device.domain.Orientation.PORTRAIT
+import sergio.sastre.composable.preview.scanner.android.device.domain.PointerPrecision
 import sergio.sastre.composable.preview.scanner.android.device.domain.Shape
 import sergio.sastre.composable.preview.scanner.android.device.domain.Shape.NOTROUND
 import sergio.sastre.composable.preview.scanner.android.device.domain.Shape.ROUND
@@ -246,6 +247,29 @@ class DevicePreviewInfoParserTest {
 
         assert(
             expectedDevice.windowPosture == customWindowPosture.expectedValue
+        )
+    }
+
+    enum class CustomPointerPrecision(
+        val deviceSpec: String,
+        val expectedValue: PointerPrecision
+    ) {
+        NoPointerPrecision("spec:height=200dp,width=100dp", PointerPrecision.COARSE),
+        Coarse("spec:pointerPrecision=coarse$DIMENS_DP", PointerPrecision.COARSE),
+        Fine("spec:pointerPrecision=fine$DIMENS_DP", PointerPrecision.FINE),
+        Blunt("spec:pointerPrecision=blunt$DIMENS_DP", PointerPrecision.BLUNT),
+        None("spec:pointerPrecision=none$DIMENS_DP", PointerPrecision.NONE),
+    }
+
+    @Test
+    fun `GIVEN Pointer precision, extract its value`(
+        @TestParameter customPointerPrecision: CustomPointerPrecision
+    ) {
+        val expectedDevice =
+            DevicePreviewInfoParser.parse(customPointerPrecision.deviceSpec)!!
+
+        assert(
+            expectedDevice.pointerPrecision == customPointerPrecision.expectedValue
         )
     }
 
