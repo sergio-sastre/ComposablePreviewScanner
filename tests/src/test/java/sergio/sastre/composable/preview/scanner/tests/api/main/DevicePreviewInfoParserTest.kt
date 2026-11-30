@@ -12,6 +12,7 @@ import sergio.sastre.composable.preview.scanner.android.device.domain.ChinSize
 import sergio.sastre.composable.preview.scanner.android.device.domain.Cutout
 import sergio.sastre.composable.preview.scanner.android.device.domain.Dimensions
 import sergio.sastre.composable.preview.scanner.android.device.domain.Identifier
+import sergio.sastre.composable.preview.scanner.android.device.domain.KeyboardKind
 import sergio.sastre.composable.preview.scanner.android.device.domain.Navigation
 import sergio.sastre.composable.preview.scanner.android.device.domain.Orientation
 import sergio.sastre.composable.preview.scanner.android.device.domain.Orientation.LANDSCAPE
@@ -270,6 +271,28 @@ class DevicePreviewInfoParserTest {
 
         assert(
             expectedDevice.pointerPrecision == customPointerPrecision.expectedValue
+        )
+    }
+
+    enum class CustomKeyboardKind(
+        val deviceSpec: String,
+        val expectedValue: KeyboardKind
+    ) {
+        NoKeyboardKind("spec:height=200dp,width=100dp", KeyboardKind.VIRTUAL),
+        Virtual("spec:keyboardKind=virtual$DIMENS_DP", KeyboardKind.VIRTUAL),
+        Physical("spec:keyboardKind=physical$DIMENS_DP", KeyboardKind.PHYSICAL),
+        None("spec:keyboardKind=none$DIMENS_DP", KeyboardKind.NONE),
+    }
+
+    @Test
+    fun `GIVEN Keyboard kind, extract its value`(
+        @TestParameter customKeyboardKind: CustomKeyboardKind
+    ) {
+        val expectedDevice =
+            DevicePreviewInfoParser.parse(customKeyboardKind.deviceSpec)!!
+
+        assert(
+            expectedDevice.keyboardKind == customKeyboardKind.expectedValue
         )
     }
 

@@ -17,7 +17,8 @@ data class Device(
     val cutout: Cutout = NONE,
     val navigation: Navigation = GESTURE,
     val windowPosture: WindowPosture = WindowPosture.FLAT,
-    val pointerPrecision: PointerPrecision = PointerPrecision.COARSE
+    val pointerPrecision: PointerPrecision = PointerPrecision.COARSE,
+    val keyboardKind: KeyboardKind = KeyboardKind.VIRTUAL
 ) {
 
     fun inDp(): Device = this.copy(
@@ -151,5 +152,11 @@ enum class PointerPrecision(val value: String) {
     COARSE("coarse"),
     FINE("fine"),
     BLUNT("blunt"),
+    NONE("none")
+}
+
+enum class KeyboardKind(val value: String) {
+    VIRTUAL("virtual"),
+    PHYSICAL("physical"),
     NONE("none")
 }
