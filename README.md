@@ -219,6 +219,7 @@ Classpath(SourceSet.SCREENSHOT_TEST)
 Classpath(SourceSet.ANDROID_TEST)
 
 // When running from a Gradle task (where user.dir points to the root project instead of the module)
+// Available since 0.11.0
 Classpath(
     sourceSet = SourceSet.MAIN,
     variantName = "debug",
@@ -293,7 +294,7 @@ Apart from `scanPackageTrees(include:List<String>, exclude:List<String>)`, there
 2. From a file containing the ScanResult. This speeds up your screenshot tests, since it avoids the time-consuming process of scanning each time by reusing previously scanned data: <br/>
    2.1. `scanFile(jsonFile: File)`. Use this for JVM-based screenshot testing libraries (i.e. Roborazzi & Paparazzi).<br/>
    2.2. `scanFile(targetInputStream: InputStream, customPreviewsInfoInputStream: InputStream)`. This is meant for Instrumentation-based screenshot testing libraries.<br/><br/>
-For Instrumentation tests, the recommended way to dump the scan result is via a custom Gradle task (see [Instrumentation Screenshot Tests](#instrumentation-screenshot-tests) for the full setup using `Classpath(..., rootDir)` and `dumpScanResultToFileInAssets(assetsDir, ...)`).
+For Instrumentation tests, the recommended way to dump the scan result is via a custom Gradle task — available since version `0.11.0` (see [Instrumentation Screenshot Tests](#instrumentation-screenshot-tests) for the full setup using `Classpath(..., rootDir)` and `dumpScanResultToFileInAssets(assetsDir, ...)`).
 
 Alternatively, you can create a unit test for that:
 
@@ -729,6 +730,9 @@ Therefore, the current way to support instrumentation tests, is by previously du
 
 1. Dump the scan result via a custom Gradle task in your module's `build.gradle.kts` (recommended) so it is always up-to-date before executing instrumentation screenshot tests:
 
+> [!NOTE]
+> Available since version **0.11.0**. If you are using an earlier version, use the unit test alternative below.
+
 ```kotlin
 // At the top of your module's build.gradle.kts (above plugins { ... })
 buildscript {
@@ -736,7 +740,7 @@ buildscript {
         maven("https://jitpack.io")
     }
     dependencies {
-        classpath("com.github.sergio-sastre.ComposablePreviewScanner:core:<version>")
+        classpath("com.github.sergio-sastre.ComposablePreviewScanner:core:<version>") // 0.11.0+
     }
 }
 
