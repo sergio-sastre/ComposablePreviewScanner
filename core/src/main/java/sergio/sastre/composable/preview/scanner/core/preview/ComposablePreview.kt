@@ -98,7 +98,7 @@ inline fun <reified T : Annotation> ComposablePreviewWithResult<*, *>.getAnnotat
 internal fun loadAnnotationParameterClass(
     className: String,
     classLoader: ClassLoader = ComposablePreviewWithResult::class.java.classLoader,
-): KClass<*> = Class.forName(className, false, classLoader).kotlin
+): KClass<*> = classLoader.loadClass(className).kotlin
 
 /**
  * A thread-safe in-memory cache for PreviewWrapperProvider instances and their Wrap method.
