@@ -68,7 +68,7 @@ inline fun <reified T : Annotation> ComposablePreviewWithResult<*, *>.getAnnotat
 
                 parameterType == KClass::class -> {
                     (paramValue as? AnnotationClassRef)?.let {
-                        Class.forName(it.name).kotlin
+                        loadAnnotationParameterClass(it.name)
                     } ?: paramValue
                 }
 
@@ -90,6 +90,15 @@ inline fun <reified T : Annotation> ComposablePreviewWithResult<*, *>.getAnnotat
         false -> null
     }
 }
+
+/**
+ * Resolves a class referenced by a `KClass` annotation parameter, for [getAnnotation].
+ */
+@PublishedApi
+internal fun loadAnnotationParameterClass(
+    className: String,
+    classLoader: ClassLoader = ComposablePreviewWithResult::class.java.classLoader,
+): KClass<*> = Class.forName(className, false, classLoader).kotlin
 
 /**
  * A thread-safe in-memory cache for PreviewWrapperProvider instances and their Wrap method.
