@@ -18,7 +18,8 @@ data class Device(
     val navigation: Navigation = GESTURE,
     val windowPosture: WindowPosture = WindowPosture.FLAT,
     val pointerPrecision: PointerPrecision = PointerPrecision.COARSE,
-    val keyboardKind: KeyboardKind = KeyboardKind.VIRTUAL
+    val keyboardKind: KeyboardKind = KeyboardKind.VIRTUAL,
+    val viewingDistance: ViewingDistance = ViewingDistance.NEAR
 ) {
 
     fun inDp(): Device = this.copy(
@@ -159,4 +160,10 @@ enum class KeyboardKind(val value: String) {
     VIRTUAL("virtual"),
     PHYSICAL("physical"),
     NONE("none")
+}
+
+enum class ViewingDistance(val value: String) {
+    NEAR("near"),
+    MEDIUM("medium"),
+    FAR("far")
 }

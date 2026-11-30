@@ -28,6 +28,7 @@ import sergio.sastre.composable.preview.scanner.android.device.domain.Type.PHONE
 import sergio.sastre.composable.preview.scanner.android.device.domain.Type.TABLET
 import sergio.sastre.composable.preview.scanner.android.device.domain.Unit.DP
 import sergio.sastre.composable.preview.scanner.android.device.domain.Unit.PX
+import sergio.sastre.composable.preview.scanner.android.device.domain.ViewingDistance
 import sergio.sastre.composable.preview.scanner.android.device.domain.WindowPosture
 import sergio.sastre.composable.preview.scanner.android.device.types.Phone
 import sergio.sastre.composable.preview.scanner.android.device.types.XR
@@ -293,6 +294,28 @@ class DevicePreviewInfoParserTest {
 
         assert(
             expectedDevice.keyboardKind == customKeyboardKind.expectedValue
+        )
+    }
+
+    enum class CustomViewingDistance(
+        val deviceSpec: String,
+        val expectedValue: ViewingDistance
+    ) {
+        NoViewingDistance("spec:height=200dp,width=100dp", ViewingDistance.NEAR),
+        Near("spec:viewingDistance=near$DIMENS_DP", ViewingDistance.NEAR),
+        Medium("spec:viewingDistance=medium$DIMENS_DP", ViewingDistance.MEDIUM),
+        Far("spec:viewingDistance=far$DIMENS_DP", ViewingDistance.FAR),
+    }
+
+    @Test
+    fun `GIVEN Viewing distance, extract its value`(
+        @TestParameter customViewingDistance: CustomViewingDistance
+    ) {
+        val expectedDevice =
+            DevicePreviewInfoParser.parse(customViewingDistance.deviceSpec)!!
+
+        assert(
+            expectedDevice.viewingDistance == customViewingDistance.expectedValue
         )
     }
 
