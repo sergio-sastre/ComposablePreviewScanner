@@ -19,6 +19,8 @@ import sergio.sastre.composable.preview.scanner.android.device.domain.PointerPre
 import sergio.sastre.composable.preview.scanner.android.device.domain.Shape
 import sergio.sastre.composable.preview.scanner.android.device.domain.Type
 import sergio.sastre.composable.preview.scanner.android.device.domain.Unit
+import sergio.sastre.composable.preview.scanner.android.device.domain.ViewingDistance
+import sergio.sastre.composable.preview.scanner.android.device.domain.ViewingDistance.NEAR
 import sergio.sastre.composable.preview.scanner.android.device.domain.WindowPosture
 import sergio.sastre.composable.preview.scanner.android.device.domain.WindowPosture.FLAT
 import sergio.sastre.composable.preview.scanner.android.device.types.DEFAULT
@@ -164,6 +166,10 @@ private object GetCustomDevice {
         val keyboardKindValue = keyboardKind
             ?.let { KeyboardKind.entries.find { it.value == keyboardKind } } ?: VIRTUAL
 
+        val viewingDistance = spec["viewingDistance"]
+        val viewingDistanceValue = viewingDistance
+            ?.let { ViewingDistance.entries.find { it.value == viewingDistance } } ?: NEAR
+
         return Device(
             identifier = null,
             dimensions = dimensions,
@@ -176,7 +182,8 @@ private object GetCustomDevice {
             cutout = cutoutValue,
             windowPosture = windowPostureValue,
             pointerPrecision = pointerPrecisionValue,
-            keyboardKind = keyboardKindValue
+            keyboardKind = keyboardKindValue,
+            viewingDistance = viewingDistanceValue
         )
     }
 
