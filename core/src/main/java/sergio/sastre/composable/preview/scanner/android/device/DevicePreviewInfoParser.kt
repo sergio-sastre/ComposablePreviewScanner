@@ -12,6 +12,8 @@ import sergio.sastre.composable.preview.scanner.android.device.domain.GetDeviceB
 import sergio.sastre.composable.preview.scanner.android.device.domain.GetDeviceByIdentifier.Companion.findByDeviceName
 import sergio.sastre.composable.preview.scanner.android.device.domain.Navigation
 import sergio.sastre.composable.preview.scanner.android.device.domain.Orientation
+import sergio.sastre.composable.preview.scanner.android.device.domain.PointerPrecision
+import sergio.sastre.composable.preview.scanner.android.device.domain.PointerPrecision.COARSE
 import sergio.sastre.composable.preview.scanner.android.device.domain.Shape
 import sergio.sastre.composable.preview.scanner.android.device.domain.Type
 import sergio.sastre.composable.preview.scanner.android.device.domain.Unit
@@ -152,6 +154,10 @@ private object GetCustomDevice {
         val windowPostureValue = windowPosture
             ?.let { WindowPosture.entries.find { it.value == windowPosture } } ?: FLAT
 
+        val pointerPrecision = spec["pointerPrecision"]
+        val pointerPrecisionValue = pointerPrecision
+            ?.let { PointerPrecision.entries.find { it.value == pointerPrecision } } ?: COARSE
+
         return Device(
             identifier = null,
             dimensions = dimensions,
@@ -162,7 +168,8 @@ private object GetCustomDevice {
             chinSize = chinSize,
             navigation = navigationValue,
             cutout = cutoutValue,
-            windowPosture = windowPostureValue
+            windowPosture = windowPostureValue,
+            pointerPrecision = pointerPrecisionValue
         )
     }
 
