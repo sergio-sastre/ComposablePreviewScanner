@@ -173,6 +173,9 @@ private object GetCustomDevice {
         val hasCamera = spec["hasCamera"]
         val hasCameraValue = hasCamera?.toBooleanStrictOrNull() ?: true
 
+        val hasMicrophone = spec["hasMicrophone"]
+        val hasMicrophoneValue = hasMicrophone?.toBooleanStrictOrNull() ?: true
+
         return Device(
             identifier = null,
             dimensions = dimensions,
@@ -187,7 +190,8 @@ private object GetCustomDevice {
             pointerPrecision = pointerPrecisionValue,
             keyboardKind = keyboardKindValue,
             viewingDistance = viewingDistanceValue,
-            hasCamera = hasCameraValue
+            hasCamera = hasCameraValue,
+            hasMicrophone = hasMicrophoneValue
         )
     }
 
