@@ -118,6 +118,12 @@ data class Identifier(val id: String? = null, val name: String? = null) {
 
         val XR_GLASSES = Identifier(id = "xr_glasses_device", name = "XR Glasses")
 
+        val DISPLAY_GLASSES = // This is the updated Identifier of AI_GLASSES
+            Identifier(id = "ai_glasses_device", name = "Display Glasses")
+        @Deprecated(
+            message = "Replaced by DISPLAY_GLASSES in newer Android Studio versions",
+            replaceWith = ReplaceWith("Identifier.DISPLAY_GLASSES")
+        )
         val AI_GLASSES = Identifier(id = "ai_glasses_device", name = "AI Glasses")
 
         // Generic Devices
