@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import io.github.classgraph.AnnotationClassRef
 import io.github.classgraph.AnnotationInfoList
 import java.lang.reflect.Method
-import java.util.concurrent.ConcurrentHashMap
 import kotlin.reflect.KClass
 import kotlin.reflect.KParameter
 import kotlin.reflect.full.primaryConstructor
@@ -69,7 +68,7 @@ inline fun <reified T : Annotation> ComposablePreviewWithResult<*, *>.getAnnotat
 
                 parameterType == KClass::class -> {
                     (paramValue as? AnnotationClassRef)?.let {
-                        Class.forName(it.name).kotlin
+                        loadAnnotationParameterClass(it.name)
                     } ?: paramValue
                 }
 
@@ -93,25 +92,29 @@ inline fun <reified T : Annotation> ComposablePreviewWithResult<*, *>.getAnnotat
 }
 
 /**
+ * Resolves a class referenced by a `KClass` annotation parameter, for [getAnnotation].
+ */
+@PublishedApi
+internal fun loadAnnotationParameterClass(
+    className: String,
+    classLoader: ClassLoader = ComposablePreviewWithResult::class.java.classLoader,
+): KClass<*> = classLoader.loadClass(className).kotlin
+
+/**
  * A thread-safe in-memory cache for PreviewWrapperProvider instances and their Wrap method.
  * Internal to the core module to avoid leaking state to users while remaining accessible to extensions.
  */
 internal object PreviewWrapperCache {
-    private val cache = ConcurrentHashMap<String, Pair<Any, Method?>>()
-
-    fun getProviderAndWrapMethod(className: String): Pair<Any, Method?>? {
-        return try {
-            val cached = cache[className]
-            if (cached != null) {
-                return cached
-            }
-            val clazz = Class.forName(className)
-            val instance = clazz
+    // Keyed by class rather than name: a reloaded wrapper class is a different class that needs its
+    // own instance. ClassValue also lets a discarded class and its loader be collected.
+    private val cache = object : ClassValue<Pair<Any, Method?>>() {
+        override fun computeValue(type: Class<*>): Pair<Any, Method?> {
+            val instance = type
                 .getDeclaredConstructor()
                 .apply { isAccessible = true }
                 .newInstance()
             // Find Wrap(Function2, Composer, Int)
-            val wrapMethod = clazz.declaredMethods
+            val wrapMethod = type.declaredMethods
                 .find { method ->
                     method.name == "Wrap" &&
                             method.parameterCount == 3 &&
@@ -119,9 +122,16 @@ internal object PreviewWrapperCache {
                             method.parameterTypes[1].name == "androidx.compose.runtime.Composer"
                 }
                 ?.apply { isAccessible = true }
-            val newPair = instance to wrapMethod
-            val existing = cache.putIfAbsent(className, newPair)
-            existing ?: newPair
+            return instance to wrapMethod
+        }
+    }
+
+    fun getProviderAndWrapMethod(
+        className: String,
+        classLoader: ClassLoader = PreviewWrapperCache::class.java.classLoader,
+    ): Pair<Any, Method?>? {
+        return try {
+            cache.get(classLoader.loadClass(className))
         } catch (e: Exception) {
             null
         }
