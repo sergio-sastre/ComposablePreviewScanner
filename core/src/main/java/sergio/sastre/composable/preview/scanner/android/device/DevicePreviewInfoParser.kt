@@ -170,6 +170,9 @@ private object GetCustomDevice {
         val viewingDistanceValue = viewingDistance
             ?.let { ViewingDistance.entries.find { it.value == viewingDistance } } ?: NEAR
 
+        val hasCamera = spec["hasCamera"]
+        val hasCameraValue = hasCamera?.toBooleanStrictOrNull() ?: true
+
         return Device(
             identifier = null,
             dimensions = dimensions,
@@ -183,7 +186,8 @@ private object GetCustomDevice {
             windowPosture = windowPostureValue,
             pointerPrecision = pointerPrecisionValue,
             keyboardKind = keyboardKindValue,
-            viewingDistance = viewingDistanceValue
+            viewingDistance = viewingDistanceValue,
+            hasCamera = hasCameraValue
         )
     }
 
