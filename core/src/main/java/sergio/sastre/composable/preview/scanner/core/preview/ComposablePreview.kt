@@ -116,10 +116,11 @@ internal object PreviewWrapperCache {
             // Find Wrap(Function2, Composer, Int)
             val wrapMethod = type.declaredMethods
                 .find { method ->
-                    method.name == "Wrap" &&
-                            method.parameterCount == 3 &&
-                            method.parameterTypes[0].name == "kotlin.jvm.functions.Function2" &&
-                            method.parameterTypes[1].name == "androidx.compose.runtime.Composer"
+                    if (method.name != "Wrap") return@find false
+                    val parameterTypes = method.parameterTypes
+                    parameterTypes.size == 3 &&
+                            parameterTypes[0].name == "kotlin.jvm.functions.Function2" &&
+                            parameterTypes[1].name == "androidx.compose.runtime.Composer"
                 }
                 ?.apply { isAccessible = true }
             return instance to wrapMethod
