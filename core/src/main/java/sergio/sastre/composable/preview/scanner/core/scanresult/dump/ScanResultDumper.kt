@@ -146,6 +146,15 @@ class ScanResultDumper {
             packageTreesOfCustomPreviews: List<String> = DEFAULT_CUSTOM_PREVIEWS_PACKAGES,
             customPreviewsFileName: String = DEFAULT_CUSTOM_PREVIEWS_FILE_NAME
         ): ScanResultProcessor = apply {
+            if (packageTreesOfCustomPreviews.isNotEmpty()) {
+                val basePath = assetsDir.toPath()
+                require(
+                    basePath.resolve(scanFileName).normalize() !=
+                        basePath.resolve(customPreviewsFileName).normalize()
+                ) {
+                    "scanFileName ('$scanFileName') and customPreviewsFileName ('$customPreviewsFileName') must not resolve to the same file."
+                }
+            }
             scanResultLogger.measureDumpTime {
                 createDirectory(assetsDir)
 
