@@ -1,9 +1,13 @@
 package sergio.sastre.composable.preview.scanner.tests.api.main
 
+import com.google.testing.junit.testparameterinjector.TestParameter
+import com.google.testing.junit.testparameterinjector.TestParameterInjector
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
 import sergio.sastre.composable.preview.scanner.android.AndroidComposablePreviewScanner
 import sergio.sastre.composable.preview.scanner.core.scanner.config.classpath.Classpath
 import sergio.sastre.composable.preview.scanner.core.scanner.config.classpath.SourceSet.*
@@ -14,7 +18,9 @@ import sergio.sastre.composable.preview.scanner.core.utils.testFilePath
 import sergio.sastre.composable.preview.scanner.utils.ScanResultFileName
 import java.io.File
 import java.nio.file.Files
+import java.nio.file.Paths
 
+@RunWith(TestParameterInjector::class)
 class ScanResultDumperTest {
 
     @OptIn(RequiresLargeHeap::class)
@@ -386,6 +392,88 @@ class ScanResultDumperTest {
             System.setProperty("user.dir", originalUserDir)
             simulatedGradleRootDir.deleteRecursively()
             outputDir.deleteRecursively()
+        }
+    }
+
+    // Canonical path resolution catches equivalent relative paths and symlinks (e.g. "./custom_previews.json",
+    // "link/custom_previews.json" where link -> .) that resolve to the same file as the default custom_previews.json.
+    @Test
+    fun `GIVEN scanFileName resolves to default custom_previews_json WHEN dumping scan result to file in assets THEN throws IllegalArgumentException before writing`(
+        @TestParameter(
+            "custom_previews.json",
+            "./custom_previews.json",
+            "sub/../custom_previews.json",
+            "link/custom_previews.json",
+        )
+        collidingScanFileName: String
+    ) {
+        val customAssetsDir = Files.createTempDirectory("custom-assets-dir").toFile()
+        Files.createSymbolicLink(customAssetsDir.toPath().resolve("link"), Paths.get("."))
+
+        try {
+            assertThrows(IllegalArgumentException::class.java) {
+                ScanResultDumper()
+                    .setTargetSourceSet(Classpath(MAIN))
+                    .scanPackageTrees("sergio.sastre.composable.preview.scanner.android.androidvals")
+                    .dumpScanResultToFileInAssets(
+                        assetsDir = customAssetsDir,
+                        scanFileName = collidingScanFileName,
+                    )
+            }
+            assertTrue(
+                "Expected no files to be written when scanFileName collides with customPreviewsFileName",
+                customAssetsDir.listFiles()?.filterNot { it.name == "link" }.isNullOrEmpty()
+            )
+        } finally {
+            customAssetsDir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `GIVEN scanFileName contains a symlink followed by parent traversal to a distinct directory WHEN dumping scan result to file in assets THEN writes both files without collision`() {
+        val customAssetsDir = Files.createTempDirectory("custom-assets-dir").toFile()
+        val distinctParentDir = Files.createTempDirectory("distinct-parent-dir").toFile()
+        val symlinkTargetDir = File(distinctParentDir, "sub").apply { mkdirs() }
+        Files.createSymbolicLink(customAssetsDir.toPath().resolve("link"), symlinkTargetDir.toPath())
+
+        val scanResultFile = File(distinctParentDir, "custom_previews.json")
+        val customPreviewsFile = File(customAssetsDir, "custom_previews.json")
+
+        try {
+            ScanResultDumper()
+                .setTargetSourceSet(Classpath(MAIN))
+                .scanPackageTrees("sergio.sastre.composable.preview.scanner.android.androidvals")
+                .dumpScanResultToFileInAssets(
+                    assetsDir = customAssetsDir,
+                    scanFileName = "link/../custom_previews.json",
+                )
+
+            assertTrue(scanResultFile.exists())
+            assertTrue(customPreviewsFile.exists())
+        } finally {
+            customAssetsDir.deleteRecursively()
+            distinctParentDir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `GIVEN scanFileName is custom_previews_json and packageTreesOfCustomPreviews is empty WHEN dumping scan result to file in assets THEN succeeds`() {
+        val customAssetsDir = Files.createTempDirectory("custom-assets-dir").toFile()
+        val scanResultFile = File(customAssetsDir, "custom_previews.json")
+
+        try {
+            ScanResultDumper()
+                .setTargetSourceSet(Classpath(MAIN))
+                .scanPackageTrees("sergio.sastre.composable.preview.scanner.android.androidvals")
+                .dumpScanResultToFileInAssets(
+                    assetsDir = customAssetsDir,
+                    scanFileName = "custom_previews.json",
+                    packageTreesOfCustomPreviews = emptyList(),
+                )
+
+            assertTrue(scanResultFile.exists())
+        } finally {
+            customAssetsDir.deleteRecursively()
         }
     }
 }

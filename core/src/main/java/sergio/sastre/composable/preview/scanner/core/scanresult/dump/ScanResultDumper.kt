@@ -121,6 +121,7 @@ class ScanResultDumper {
          * unless you see some custom-annotated-Previews missing, whose annotation packages should be added here.
          * @param customPreviewsFileName name of the file where the packageTreesOfCustomPreviews info is stored
          */
+        @JvmOverloads
         fun dumpScanResultToFileInAssets(
             scanFileName: String,
             variantName: String = "",
@@ -138,12 +139,21 @@ class ScanResultDumper {
          * so it can be read while executing instrumentation tests even when the Gradle task's
          * working directory differs from the module directory or uses a custom assets directory.
          */
+        @JvmOverloads
         fun dumpScanResultToFileInAssets(
             assetsDir: File,
             scanFileName: String,
             packageTreesOfCustomPreviews: List<String> = DEFAULT_CUSTOM_PREVIEWS_PACKAGES,
             customPreviewsFileName: String = DEFAULT_CUSTOM_PREVIEWS_FILE_NAME
         ): ScanResultProcessor = apply {
+            if (packageTreesOfCustomPreviews.isNotEmpty()) {
+                require(
+                    File(assetsDir, scanFileName).canonicalFile !=
+                        File(assetsDir, customPreviewsFileName).canonicalFile
+                ) {
+                    "scanFileName ('$scanFileName') and customPreviewsFileName ('$customPreviewsFileName') must not resolve to the same file."
+                }
+            }
             scanResultLogger.measureDumpTime {
                 createDirectory(assetsDir)
 
