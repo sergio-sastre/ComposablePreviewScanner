@@ -3,7 +3,9 @@ package sergio.sastre.composable.preview.scanner.core.preview
 import androidx.compose.runtime.Composable
 import io.github.classgraph.AnnotationClassRef
 import io.github.classgraph.AnnotationInfoList
+import java.lang.ref.SoftReference
 import java.lang.reflect.Method
+import java.util.WeakHashMap
 import kotlin.reflect.KClass
 import kotlin.reflect.KParameter
 import kotlin.reflect.full.primaryConstructor
@@ -106,25 +108,27 @@ internal fun loadAnnotationParameterClass(
  */
 internal object PreviewWrapperCache {
     // Keyed by class rather than name: a reloaded wrapper class is a different class that needs its
-    // own instance. ClassValue also lets a discarded class and its loader be collected.
-    private val cache = object : ClassValue<Pair<Any, Method?>>() {
-        override fun computeValue(type: Class<*>): Pair<Any, Method?> {
-            val instance = type
-                .getDeclaredConstructor()
-                .apply { isAccessible = true }
-                .newInstance()
-            // Find Wrap(Function2, Composer, Int)
-            val wrapMethod = type.declaredMethods
-                .find { method ->
-                    if (method.name != "Wrap") return@find false
-                    val parameterTypes = method.parameterTypes
-                    parameterTypes.size == 3 &&
-                            parameterTypes[0].name == "kotlin.jvm.functions.Function2" &&
-                            parameterTypes[1].name == "androidx.compose.runtime.Composer"
-                }
-                ?.apply { isAccessible = true }
-            return instance to wrapMethod
-        }
+    // own instance. Values are wrapped in SoftReference so instance/Method strong refs back to
+    // Class<*> do not defeat WeakHashMap's weak keys, letting discarded classes and loaders be
+    // collected while staying compatible with all Android API levels (ClassValue requires API 34+).
+    private val cache = WeakHashMap<Class<*>, SoftReference<Pair<Any, Method?>>>()
+
+    private fun resolve(type: Class<*>): Pair<Any, Method?> {
+        val instance = type
+            .getDeclaredConstructor()
+            .apply { isAccessible = true }
+            .newInstance()
+        // Find Wrap(Function2, Composer, Int)
+        val wrapMethod = type.declaredMethods
+            .find { method ->
+                if (method.name != "Wrap") return@find false
+                val parameterTypes = method.parameterTypes
+                parameterTypes.size == 3 &&
+                        parameterTypes[0].name == "kotlin.jvm.functions.Function2" &&
+                        parameterTypes[1].name == "androidx.compose.runtime.Composer"
+            }
+            ?.apply { isAccessible = true }
+        return instance to wrapMethod
     }
 
     fun getProviderAndWrapMethod(
@@ -132,7 +136,16 @@ internal object PreviewWrapperCache {
         classLoader: ClassLoader = PreviewWrapperCache::class.java.classLoader,
     ): Pair<Any, Method?>? {
         return try {
-            cache.get(classLoader.loadClass(className))
+            val type = classLoader.loadClass(className)
+            synchronized(cache) {
+                cache[type]?.get()?.let { return it }
+            }
+            val value = resolve(type)
+            synchronized(cache) {
+                cache[type]?.get()?.let { return it }
+                cache[type] = SoftReference(value)
+                value
+            }
         } catch (e: Exception) {
             null
         }

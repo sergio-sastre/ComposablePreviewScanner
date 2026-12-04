@@ -6,7 +6,6 @@ import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
 import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.provider.Property
-import org.gradle.api.provider.SetProperty
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputFiles
 import org.gradle.api.tasks.PathSensitive
@@ -31,13 +30,6 @@ abstract class CheckAndroidApiCompatibilityTask : DefaultTask() {
     @get:Input
     abstract val minSdk: Property<Int>
 
-    /**
-     * Internal class names (slash-separated, e.g. `foo/Bar` — also excludes nested `foo/Bar$*`)
-     * excluded from API checks (e.g. JVM/build-time-only utilities or runtime-guarded fallbacks).
-     */
-    @get:Input
-    abstract val excludedClasses: SetProperty<String>
-
     private data class ApiClassInfo(
         val since: Int,
         val parents: MutableList<Pair<String, Int>> = mutableListOf(),
@@ -57,17 +49,11 @@ abstract class CheckAndroidApiCompatibilityTask : DefaultTask() {
         val targetMinSdk = minSdk.get()
         val apiVersionsFile = findApiVersionsXml()
         val apiIndex = parseApiVersions(apiVersionsFile)
-        val excluded = excludedClasses.get()
 
         val violations = sortedSetOf<String>()
 
         classDirs.asFileTree.matching { include("**/*.class") }.forEach { classFile ->
             val refs = readClassBytecodeRefs(classFile)
-            val isExcluded = excluded.any { pattern ->
-                refs.thisClass == pattern || refs.thisClass.startsWith("$pattern$")
-            }
-            if (isExcluded) return@forEach
-
             val classDisplay = refs.thisClass.replace('/', '.')
 
             for (rawClassName in refs.referencedClasses) {
@@ -379,5 +365,4 @@ val checkAndroidApiCompatibility = tasks.register<CheckAndroidApiCompatibilityTa
         project(":android").layout.buildDirectory.dir("classes/kotlin/main"),
         project(":android").layout.buildDirectory.dir("classes/java/main"),
     )
-    excludedClasses.set(emptySet())
 }
