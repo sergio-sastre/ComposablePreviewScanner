@@ -14,6 +14,10 @@ on:
         required: false
         type: boolean
         default: false
+      runtime-jdk-version:
+        required: false
+        type: string
+        default: ''
 
 jobs:
   check:
@@ -25,6 +29,14 @@ jobs:
     name: ${{ matrix.task.name }}
     steps:
       - uses: actions/checkout@v4
+
+      - name: Set up Runtime JDK ${{ matrix.task.runtimeJdk || inputs.runtime-jdk-version }}
+        id: setup-runtime-jdk
+        if: ${{ (matrix.task.runtimeJdk || inputs.runtime-jdk-version) != '' && (matrix.task.runtimeJdk || inputs.runtime-jdk-version) != '17' }}
+        uses: actions/setup-java@v4
+        with:
+          java-version: ${{ matrix.task.runtimeJdk || inputs.runtime-jdk-version }}
+          distribution: 'temurin'
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -59,7 +71,18 @@ jobs:
           "$SDKMANAGER" "emulator"
 
       - name: Run ${{ matrix.task.name }}
-        run: ./gradlew ${{ matrix.task.command }} --stacktrace
+        env:
+          RUNTIME_JDK_VERSION: ${{ matrix.task.runtimeJdk || inputs.runtime-jdk-version }}
+          RUNTIME_JDK_PATH: ${{ steps.setup-runtime-jdk.outputs.path }}
+        run: |
+          EXTRA_ARGS=()
+          if [ -n "$RUNTIME_JDK_VERSION" ]; then
+            EXTRA_ARGS+=("-PruntimeJdkVersion=$RUNTIME_JDK_VERSION")
+          fi
+          if [ -n "$RUNTIME_JDK_PATH" ]; then
+            EXTRA_ARGS+=("-Porg.gradle.java.installations.paths=$RUNTIME_JDK_PATH")
+          fi
+          ./gradlew ${{ matrix.task.command }} "${EXTRA_ARGS[@]}" --stacktrace
 
       - name: Upload reports
         if: ${{ always() && matrix.task.artifact != '' }}

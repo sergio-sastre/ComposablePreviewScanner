@@ -2,6 +2,13 @@ name: PR - API Checks
 
 on:
   pull_request:
+  workflow_dispatch:
+    inputs:
+      runtime-jdk-version:
+        description: 'Optional JDK version for Test/JavaExec tasks (e.g. 17, 21, 25). Defaults to 17.'
+        required: false
+        type: string
+        default: ''
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -11,6 +18,7 @@ jobs:
   api:
     uses: ./.github/workflows/_reusable_gradle_check.yml
     with:
+      runtime-jdk-version: ${{ inputs.runtime-jdk-version }}
       tasks-json: >-
         [
           {"name": "testApi", "command": ":tests:testApi", "artifact": "test-api-reports", "path": "tests/build/reports/tests/"},

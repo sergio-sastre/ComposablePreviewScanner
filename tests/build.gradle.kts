@@ -194,3 +194,19 @@ plugins.withId("io.github.takahirom.roborazzi") {
         outputDir.set(file("src/test/screenshots"))
     }
 }
+
+val runtimeJdkVersion = (project.findProperty("runtimeJdkVersion") as String?)
+    ?.trim()
+    ?.takeIf { it.isNotEmpty() }
+    ?.toInt()
+if (runtimeJdkVersion != null) {
+    val runtimeLauncher = javaToolchains.launcherFor {
+        languageVersion.set(JavaLanguageVersion.of(runtimeJdkVersion))
+    }
+    tasks.withType<Test>().configureEach {
+        javaLauncher.set(runtimeLauncher)
+    }
+    tasks.withType<JavaExec>().configureEach {
+        javaLauncher.set(runtimeLauncher)
+    }
+}
