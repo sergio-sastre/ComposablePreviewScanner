@@ -411,7 +411,8 @@ class SaveScanResultInFiles {
 
         assert(
             assetsFilePath(
-                fileName = scanResultFileName
+                fileName = scanResultFileName,
+                variantName = "myFlavour",
             ).exists()
         )
     }
