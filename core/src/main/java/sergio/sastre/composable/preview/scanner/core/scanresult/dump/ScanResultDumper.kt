@@ -148,8 +148,8 @@ class ScanResultDumper {
         ): ScanResultProcessor = apply {
             if (packageTreesOfCustomPreviews.isNotEmpty()) {
                 require(
-                    File(assetsDir, scanFileName).normalize() !=
-                        File(assetsDir, customPreviewsFileName).normalize()
+                    File(assetsDir, scanFileName).canonicalFile !=
+                        File(assetsDir, customPreviewsFileName).canonicalFile
                 ) {
                     "scanFileName ('$scanFileName') and customPreviewsFileName ('$customPreviewsFileName') must not resolve to the same file."
                 }
