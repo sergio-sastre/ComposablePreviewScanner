@@ -310,13 +310,18 @@ You can use `ScanResultDumper` inside a custom Gradle task to pre-scan your prev
 > [!WARNING]
 > **Known issue ([#182](https://github.com/sergio-sastre/ComposablePreviewScanner/issues/182)):** `ScanResultDumper` currently requires running Gradle with **JDK < 24** (e.g. JDK 21) because ClassGraph's `enableMemoryMapping()` is not supported on Java 24+. Until this is fixed, if your environment uses JDK 24+ (such as newer Android Studio versions), run your dump task with JDK 21:
 > ```bash
-> JAVA_HOME=$(/usr/libexec/java_home -v 21) ./gradlew :myDumpPreviewsTask
+> JAVA_HOME=$(/usr/libexec/java_home -v 21) ./gradlew :mymodule:dumpPreviews
 > ```
 
 Add the following to your module's `build.gradle.kts`:
 
 ```kotlin
 // At the top of your module's build.gradle.kts (above plugins { ... })
+import org.gradle.api.attributes.Attribute
+import sergio.sastre.composable.preview.scanner.core.scanner.config.classpath.Classpath
+import sergio.sastre.composable.preview.scanner.core.scanner.config.classpath.SourceSet
+import sergio.sastre.composable.preview.scanner.core.scanresult.dump.ScanResultDumper
+
 buildscript {
     repositories {
         mavenCentral() // or maven("https://jitpack.io")
@@ -326,12 +331,13 @@ buildscript {
     }
 }
 
-import org.gradle.api.attributes.Attribute
-import sergio.sastre.composable.preview.scanner.core.scanner.config.classpath.Classpath
-import sergio.sastre.composable.preview.scanner.core.scanner.config.classpath.SourceSet
-import sergio.sastre.composable.preview.scanner.core.scanresult.dump.ScanResultDumper
-
 abstract class DumpPreviewsTask : DefaultTask() {
+    @get:Input
+    abstract val sourceSet: Property<SourceSet>
+
+    @get:Input
+    abstract val variantName: Property<String>
+
     @get:InputDirectory
     abstract val compiledClassesDir: DirectoryProperty
 
@@ -350,8 +356,8 @@ abstract class DumpPreviewsTask : DefaultTask() {
             .setExternalPreviewsClasspath(externalPreviewsClasspath.files.toList())
             .setTargetSourceSet(
                 Classpath(
-                    sourceSet = SourceSet.MAIN, // or SCREENSHOT_TEST / ANDROID_TEST
-                    variantName = "debug",
+                    sourceSet = sourceSet.get(),
+                    variantName = variantName.get(),
                     rootDir = moduleBuildDir.get().asFile.absolutePath,
                 )
             )
@@ -367,12 +373,25 @@ abstract class DumpPreviewsTask : DefaultTask() {
 }
 
 val dumpPreviews by tasks.registering(DumpPreviewsTask::class) {
-    dependsOn("compileDebugKotlin")
-    compiledClassesDir.set(layout.buildDirectory.dir("tmp/kotlin-classes/debug"))
+    val targetSourceSet = SourceSet.MAIN // or SCREENSHOT_TEST / ANDROID_TEST
+    val targetVariant = "debug"
+    val capitalizedVariant = targetVariant.replaceFirstChar { it.uppercase() }
+    val sourceSetSuffix = when (targetSourceSet) {
+        SourceSet.MAIN -> ""
+        SourceSet.SCREENSHOT_TEST -> "ScreenshotTest"
+        SourceSet.ANDROID_TEST -> "AndroidTest"
+    }
+
+    sourceSet.set(targetSourceSet)
+    variantName.set(targetVariant)
+    dependsOn("compile${capitalizedVariant}${sourceSetSuffix}Kotlin")
+    compiledClassesDir.set(
+        layout.buildDirectory.dir(Classpath(targetSourceSet, targetVariant).packagePath)
+    )
     moduleBuildDir.set(layout.buildDirectory)
     outputAssetsDir.set(layout.projectDirectory.dir("src/androidTest/assets"))
     externalPreviewsClasspath.from(
-        configurations.getByName("debugCompileClasspath").incoming.artifactView {
+        configurations.getByName("${targetVariant}${sourceSetSuffix}CompileClasspath").incoming.artifactView {
             attributes {
                 attribute(Attribute.of("artifactType", String::class.java), "android-classes-jar")
             }
