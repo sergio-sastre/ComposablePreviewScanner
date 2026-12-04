@@ -10,3 +10,5 @@ plugins {
     alias(libs.plugins.testify) apply false
     alias(libs.plugins.metalava) apply false
 }
+
+apply(from = "gradle/android-api-check.gradle.kts")

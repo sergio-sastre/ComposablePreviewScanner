@@ -11,7 +11,9 @@ import java.lang.reflect.WildcardType
 
 private fun Class<*>.toClassName(): String = canonicalName ?: simpleName
 
-@Suppress("NewApi")
+private fun Class<*>.toSafeTypeName(): String =
+    if (isArray) "${componentType.toSafeTypeName()}[]" else name
+
 private fun methodParametersTypeAsString(
     composablePreviewMapper: ComposablePreviewMapperWithResult<*, *>,
     parameter: Any?
@@ -31,7 +33,6 @@ private fun methodParametersTypeAsString(
         .joinToString("_")
 }
 
-@Suppress("NewApi")
 private fun Type.toResolvedTypeName(value: Any? = null): String {
     return when (this) {
         is Class<*> -> {
@@ -42,13 +43,13 @@ private fun Type.toResolvedTypeName(value: Any? = null): String {
                 val valueClass = value.javaClass
                 val valueUnbox = valueClass.getUnderlyingType()
                 if (valueUnbox != null && (this == valueUnbox || this.toString() == valueUnbox.toString())) {
-                    return valueClass.typeName
+                    return valueClass.toSafeTypeName()
                 }
             }
-            typeName
+            toSafeTypeName()
         }
         is ParameterizedType -> {
-            val raw = (rawType as? Class<*>)?.typeName ?: rawType.toString()
+            val raw = (rawType as? Class<*>)?.toSafeTypeName() ?: rawType.toString()
             val args = actualTypeArguments.joinToString(", ") { it.toResolvedTypeName() }
             "$raw<$args>"
         }

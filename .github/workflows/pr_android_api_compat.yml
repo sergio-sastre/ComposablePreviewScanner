@@ -1,0 +1,17 @@
+name: PR - Android API Compatibility Check
+
+on:
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android-api-compat:
+    uses: ./.github/workflows/_reusable_gradle_check.yml
+    with:
+      tasks-json: >-
+        [
+          {"name": "checkAndroidApiCompatibility", "command": "checkAndroidApiCompatibility", "artifact": "", "path": ""}
+        ]
