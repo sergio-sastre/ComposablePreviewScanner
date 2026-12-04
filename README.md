@@ -1193,7 +1193,7 @@ To ensure continuous quality, the following tasks handle environment prerequisit
 These tasks are executed locally during development and automatically in our **CI pipeline** for every PR:
 1. API logic tests: `./gradlew :tests:testApi`
 2. SourceSet logic tests: `./gradlew :tests:testSourceSets`
-3. Gradle task vs. unit-test scan parity tests: `./gradlew :tests:testGradleMainSourceSetParity`
+3. Gradle task vs. unit-test scan parity tests (executed on both JDK 17 and JDK 25 in CI): `./gradlew :tests:testGradleMainSourceSetParity` and `./gradlew :tests:testGradleMainSourceSetParity -PruntimeJdkVersion=25`
 4. Paparazzi integration tests:
    - Runtime: `./gradlew paparazziPreviewsRuntime` and `./gradlew paparazziPreviewsRuntime -Pverify=true`
    - SourceSet: `./gradlew paparazziPreviewsSourceSet` and `./gradlew paparazziPreviewsSourceSet -Pverify=true`
@@ -1208,6 +1208,8 @@ These tasks are executed locally during development and automatically in our **C
 8. API Binary Compatibility (Metalava): `./gradlew core:metalavaCheckCompatibility android:metalavaCheckCompatibility glance:metalavaCheckCompatibilityRelease wear:metalavaCheckCompatibilityRelease --parallel`
 9. Android API Compatibility (JVM modules vs. `api-versions.xml`): `./gradlew checkAndroidApiCompatibility`
 10. Performance Benchmark & RAM verification: `./gradlew :benchmark:benchmark`
+
+> **Custom runtime JDK:** Any `:tests` `Test` or `JavaExec` task can be run on a different JDK while keeping Gradle/compilation on JDK 17 by passing `-PruntimeJdkVersion=<version>` (e.g. `-PruntimeJdkVersion=25`). Both `PR - API Checks` and `PR - SourceSet Checks` also support `workflow_dispatch` with a `runtime-jdk-version` input to run on demand with any JDK version.
 </details>
 
 # Troubleshooting
