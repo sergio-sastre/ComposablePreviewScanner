@@ -1206,7 +1206,8 @@ These tasks are executed locally during development and automatically in our **C
    - Glance Previews: `./gradlew testifyGlancePreviews` and `./gradlew testifyGlancePreviews -Pverify=true`
    - Wear Tile Previews: `./gradlew testifyWearTilePreviews` and `./gradlew testifyWearTilePreviews -Pverify=true`
 8. API Binary Compatibility (Metalava): `./gradlew core:metalavaCheckCompatibility android:metalavaCheckCompatibility glance:metalavaCheckCompatibilityRelease wear:metalavaCheckCompatibilityRelease --parallel`
-9. Performance Benchmark & RAM verification: `./gradlew :benchmark:benchmark`
+9. Android API Compatibility (JVM modules vs. `api-versions.xml`): `./gradlew checkAndroidApiCompatibility`
+10. Performance Benchmark & RAM verification: `./gradlew :benchmark:benchmark`
 </details>
 
 # Troubleshooting
