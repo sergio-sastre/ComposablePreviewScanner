@@ -37,8 +37,19 @@ abstract class CheckAndroidApiCompatibilityTask : DefaultTask() {
         val fields: MutableMap<String, Int> = mutableMapOf(),
     )
 
+    private sealed interface InheritedMemberResult {
+        object Allowed : InheritedMemberResult
+        data class RequiresApi(val platformOwner: String, val since: Int) : InheritedMemberResult
+        data class NotAvailable(val platformOwner: String) : InheritedMemberResult
+    }
+
     private data class ClassBytecodeRefs(
         val thisClass: String,
+        val isInterface: Boolean,
+        val superClass: String?,
+        val interfaces: List<String>,
+        val declaredMethods: Map<String, Int>, // name+descriptor -> access_flags
+        val declaredFields: Set<String>,       // field name
         val referencedClasses: Set<String>,
         val referencedMethods: Set<Pair<String, String>>, // (owner, name+descriptor)
         val referencedFields: Set<Pair<String, String>>,  // (owner, name)
@@ -50,10 +61,17 @@ abstract class CheckAndroidApiCompatibilityTask : DefaultTask() {
         val apiVersionsFile = findApiVersionsXml()
         val apiIndex = parseApiVersions(apiVersionsFile)
 
-        val violations = sortedSetOf<String>()
-
+        val scannedClasses = linkedMapOf<String, ClassBytecodeRefs>()
         classDirs.asFileTree.matching { include("**/*.class") }.forEach { classFile ->
             val refs = readClassBytecodeRefs(classFile)
+            if (refs.thisClass.isNotEmpty()) {
+                scannedClasses[refs.thisClass] = refs
+            }
+        }
+
+        val violations = sortedSetOf<String>()
+
+        for (refs in scannedClasses.values) {
             val classDisplay = refs.thisClass.replace('/', '.')
 
             for (rawClassName in refs.referencedClasses) {
@@ -73,38 +91,86 @@ abstract class CheckAndroidApiCompatibilityTask : DefaultTask() {
 
             for ((rawOwner, methodKey) in refs.referencedMethods) {
                 val owner = unwrapArrayType(rawOwner) ?: continue
-                if (!isCheckedJdkOrAndroidType(owner)) continue
-                if (isD8BackportedMethod(owner, methodKey)) continue
-                val ownerInfo = apiIndex[owner] ?: continue // already reported as missing class
-                if (ownerInfo.since > targetMinSdk) continue // already reported as class violation
+                if (isCheckedJdkOrAndroidType(owner)) {
+                    if (isD8BackportedMethod(owner, methodKey)) continue
+                    val ownerInfo = apiIndex[owner] ?: continue // already reported as missing class
+                    if (ownerInfo.since > targetMinSdk) continue // already reported as class violation
 
-                val since = resolveMemberSince(apiIndex, owner, methodKey, isMethod = true)
-                if (since == null) {
-                    violations.add(
-                        "$classDisplay -> method ${owner.replace('/', '.')}.$methodKey is not available on Android"
-                    )
-                } else if (since > targetMinSdk) {
-                    violations.add(
-                        "$classDisplay -> method ${owner.replace('/', '.')}.$methodKey requires Android API $since (minSdk=$targetMinSdk)"
-                    )
+                    val since = resolveMemberSince(apiIndex, owner, methodKey, isMethod = true)
+                    if (since == null) {
+                        violations.add(
+                            "$classDisplay -> method ${owner.replace('/', '.')}.$methodKey is not available on Android"
+                        )
+                    } else if (since > targetMinSdk) {
+                        violations.add(
+                            "$classDisplay -> method ${owner.replace('/', '.')}.$methodKey requires Android API $since (minSdk=$targetMinSdk)"
+                        )
+                    }
+                } else if (
+                    owner in scannedClasses &&
+                    !methodKey.startsWith("<init>(") &&
+                    !methodKey.startsWith("<clinit>(")
+                ) {
+                    when (
+                        val inherited = resolveInheritedPlatformMember(
+                            scannedClasses = scannedClasses,
+                            apiIndex = apiIndex,
+                            localOwner = owner,
+                            memberKey = methodKey,
+                            isMethod = true,
+                            targetMinSdk = targetMinSdk,
+                        )
+                    ) {
+                        is InheritedMemberResult.RequiresApi -> violations.add(
+                            "$classDisplay -> method ${owner.replace('/', '.')}.$methodKey " +
+                                "(inherited from ${inherited.platformOwner.replace('/', '.')}) requires Android API ${inherited.since} (minSdk=$targetMinSdk)"
+                        )
+                        is InheritedMemberResult.NotAvailable -> violations.add(
+                            "$classDisplay -> method ${owner.replace('/', '.')}.$methodKey " +
+                                "(via ${inherited.platformOwner.replace('/', '.')}) is not available on Android"
+                        )
+                        InheritedMemberResult.Allowed -> Unit
+                    }
                 }
             }
 
             for ((rawOwner, fieldName) in refs.referencedFields) {
                 val owner = unwrapArrayType(rawOwner) ?: continue
-                if (!isCheckedJdkOrAndroidType(owner)) continue
-                val ownerInfo = apiIndex[owner] ?: continue
-                if (ownerInfo.since > targetMinSdk) continue
+                if (isCheckedJdkOrAndroidType(owner)) {
+                    val ownerInfo = apiIndex[owner] ?: continue
+                    if (ownerInfo.since > targetMinSdk) continue
 
-                val since = resolveMemberSince(apiIndex, owner, fieldName, isMethod = false)
-                if (since == null) {
-                    violations.add(
-                        "$classDisplay -> field ${owner.replace('/', '.')}.$fieldName is not available on Android"
-                    )
-                } else if (since > targetMinSdk) {
-                    violations.add(
-                        "$classDisplay -> field ${owner.replace('/', '.')}.$fieldName requires Android API $since (minSdk=$targetMinSdk)"
-                    )
+                    val since = resolveMemberSince(apiIndex, owner, fieldName, isMethod = false)
+                    if (since == null) {
+                        violations.add(
+                            "$classDisplay -> field ${owner.replace('/', '.')}.$fieldName is not available on Android"
+                        )
+                    } else if (since > targetMinSdk) {
+                        violations.add(
+                            "$classDisplay -> field ${owner.replace('/', '.')}.$fieldName requires Android API $since (minSdk=$targetMinSdk)"
+                        )
+                    }
+                } else if (owner in scannedClasses) {
+                    when (
+                        val inherited = resolveInheritedPlatformMember(
+                            scannedClasses = scannedClasses,
+                            apiIndex = apiIndex,
+                            localOwner = owner,
+                            memberKey = fieldName,
+                            isMethod = false,
+                            targetMinSdk = targetMinSdk,
+                        )
+                    ) {
+                        is InheritedMemberResult.RequiresApi -> violations.add(
+                            "$classDisplay -> field ${owner.replace('/', '.')}.$fieldName " +
+                                "(inherited from ${inherited.platformOwner.replace('/', '.')}) requires Android API ${inherited.since} (minSdk=$targetMinSdk)"
+                        )
+                        is InheritedMemberResult.NotAvailable -> violations.add(
+                            "$classDisplay -> field ${owner.replace('/', '.')}.$fieldName " +
+                                "(via ${inherited.platformOwner.replace('/', '.')}) is not available on Android"
+                        )
+                        InheritedMemberResult.Allowed -> Unit
+                    }
                 }
             }
         }
@@ -165,9 +231,19 @@ abstract class CheckAndroidApiCompatibilityTask : DefaultTask() {
                 i++
             }
 
-            input.readUnsignedShort() // access_flags
+            val classAccessFlags = input.readUnsignedShort()
+            val isInterface = (classAccessFlags and 0x0200) != 0
             val thisClassIndex = input.readUnsignedShort()
             val thisClass = utf8[classNameIdx[thisClassIndex]].orEmpty()
+            val superClassIndex = input.readUnsignedShort()
+            val superClass = if (superClassIndex > 0) utf8[classNameIdx[superClassIndex]] else null
+
+            val interfacesCount = input.readUnsignedShort()
+            val interfaces = ArrayList<String>(interfacesCount)
+            repeat(interfacesCount) {
+                val ifaceIndex = input.readUnsignedShort()
+                utf8[classNameIdx[ifaceIndex]]?.let(interfaces::add)
+            }
 
             val classes = mutableSetOf<String>()
             for (idx in 1 until cpCount) {
@@ -177,11 +253,42 @@ abstract class CheckAndroidApiCompatibilityTask : DefaultTask() {
                 }
             }
 
+            val declaredFields = mutableSetOf<String>()
+            val fieldsCount = input.readUnsignedShort()
+            repeat(fieldsCount) {
+                input.readUnsignedShort() // access_flags
+                val nameIndex = input.readUnsignedShort()
+                val descIndex = input.readUnsignedShort()
+                utf8[nameIndex]?.let(declaredFields::add)
+                utf8[descIndex]?.let { collectDescriptorClasses(it, classes) }
+                skipAttributes(input)
+            }
+
+            val declaredMethods = mutableMapOf<String, Int>()
+            val methodsCount = input.readUnsignedShort()
+            repeat(methodsCount) {
+                val methodAccessFlags = input.readUnsignedShort()
+                val nameIndex = input.readUnsignedShort()
+                val descIndex = input.readUnsignedShort()
+                val name = utf8[nameIndex]
+                val desc = utf8[descIndex]
+                if (desc != null) {
+                    collectDescriptorClasses(desc, classes)
+                    if (name != null) {
+                        declaredMethods["$name$desc"] = methodAccessFlags
+                    }
+                }
+                skipAttributes(input)
+            }
+
             val methods = mutableSetOf<Pair<String, String>>()
             for ((ownerIdx, natIdx) in methodRefs) {
                 val owner = utf8[classNameIdx[ownerIdx]] ?: continue
                 val name = utf8[nameAndTypeNameIdx[natIdx]] ?: continue
                 val desc = utf8[nameAndTypeDescIdx[natIdx]] ?: continue
+                if (!isD8DesugaredBootstrapOwner(owner)) {
+                    collectDescriptorClasses(desc, classes)
+                }
                 methods.add(owner to "$name$desc")
             }
 
@@ -189,15 +296,143 @@ abstract class CheckAndroidApiCompatibilityTask : DefaultTask() {
             for ((ownerIdx, natIdx) in fieldRefs) {
                 val owner = utf8[classNameIdx[ownerIdx]] ?: continue
                 val name = utf8[nameAndTypeNameIdx[natIdx]] ?: continue
+                utf8[nameAndTypeDescIdx[natIdx]]?.let { collectDescriptorClasses(it, classes) }
                 fields.add(owner to name)
             }
 
             return ClassBytecodeRefs(
                 thisClass = thisClass,
+                isInterface = isInterface,
+                superClass = superClass,
+                interfaces = interfaces,
+                declaredMethods = declaredMethods,
+                declaredFields = declaredFields,
                 referencedClasses = classes,
                 referencedMethods = methods,
                 referencedFields = fields,
             )
+        }
+    }
+
+    private fun collectDescriptorClasses(descriptor: String, out: MutableSet<String>) {
+        var i = 0
+        while (i < descriptor.length) {
+            if (descriptor[i] == 'L') {
+                val semi = descriptor.indexOf(';', i + 1)
+                if (semi > i + 1) {
+                    out.add(descriptor.substring(i + 1, semi))
+                    i = semi + 1
+                    continue
+                }
+            }
+            i++
+        }
+    }
+
+    private fun skipAttributes(input: DataInputStream) {
+        val attributesCount = input.readUnsignedShort()
+        repeat(attributesCount) {
+            input.readUnsignedShort() // attribute_name_index
+            val length = input.readInt()
+            skipFully(input, length)
+        }
+    }
+
+    private fun skipFully(input: DataInputStream, bytesToSkip: Int) {
+        var remaining = bytesToSkip
+        while (remaining > 0) {
+            val skipped = input.skipBytes(remaining)
+            if (skipped <= 0) break
+            remaining -= skipped
+        }
+    }
+
+    /**
+     * Resolves a member referenced on a scanned local subclass by walking its local superclass/interface
+     * hierarchy. Returns [InheritedMemberResult.Allowed] for locally declared members, D8 backports,
+     * members available on [targetMinSdk], or when an unscanned non-platform supertype could declare it;
+     * [InheritedMemberResult.RequiresApi] when the lowest platform `since` exceeds [targetMinSdk]; or
+     * [InheritedMemberResult.NotAvailable] when all reachable parents are platform types and none
+     * declares the member in `api-versions.xml`.
+     */
+    private fun resolveInheritedPlatformMember(
+        scannedClasses: Map<String, ClassBytecodeRefs>,
+        apiIndex: Map<String, ApiClassInfo>,
+        localOwner: String,
+        memberKey: String,
+        isMethod: Boolean,
+        targetMinSdk: Int,
+    ): InheritedMemberResult {
+        val visitedLocal = mutableSetOf<String>()
+        val platformParents = linkedSetOf<String>()
+        var hasUnscannedExternalParent = false
+
+        fun collectParents(className: String): Boolean {
+            if (!visitedLocal.add(className)) return false
+            val local = scannedClasses[className] ?: return false
+            val declaredLocally = if (isMethod) {
+                val methodAccess = local.declaredMethods[memberKey]
+                val isStaticInterfaceMethod =
+                    methodAccess != null && local.isInterface && (methodAccess and 0x0008) != 0
+                methodAccess != null && (className == localOwner || !isStaticInterfaceMethod)
+            } else {
+                memberKey in local.declaredFields
+            }
+            if (declaredLocally) return true
+
+            val directParents = buildList {
+                local.superClass?.let(::add)
+                addAll(local.interfaces)
+            }
+            for (parent in directParents) {
+                if (parent in scannedClasses) {
+                    if (collectParents(parent)) return true
+                } else if (isCheckedJdkOrAndroidType(parent)) {
+                    platformParents.add(parent)
+                } else {
+                    hasUnscannedExternalParent = true
+                }
+            }
+            return false
+        }
+
+        if (collectParents(localOwner)) {
+            return InheritedMemberResult.Allowed
+        }
+
+        var bestMatch: Pair<String, Int>? = null
+        var checkedPlatformParent: String? = null
+        var hasSkippedPlatformParent = false
+        for (platformOwner in platformParents) {
+            if (isMethod && isD8BackportedMethod(platformOwner, memberKey)) {
+                return InheritedMemberResult.Allowed
+            }
+            val ownerInfo = apiIndex[platformOwner]
+            if (ownerInfo == null || ownerInfo.since > targetMinSdk) {
+                hasSkippedPlatformParent = true // already reported as class violation
+                continue
+            }
+            if (checkedPlatformParent == null) {
+                checkedPlatformParent = platformOwner
+            }
+            val since = resolveMemberSince(apiIndex, platformOwner, memberKey, isMethod) ?: continue
+            if (bestMatch == null || since < bestMatch.second) {
+                bestMatch = platformOwner to since
+            }
+        }
+
+        if (bestMatch != null) {
+            return if (bestMatch.second > targetMinSdk) {
+                InheritedMemberResult.RequiresApi(bestMatch.first, bestMatch.second)
+            } else {
+                InheritedMemberResult.Allowed
+            }
+        }
+
+        return if (!hasUnscannedExternalParent && !hasSkippedPlatformParent && checkedPlatformParent != null) {
+            InheritedMemberResult.NotAvailable(checkedPlatformParent)
+        } else {
+            InheritedMemberResult.Allowed
         }
     }
 
@@ -228,10 +463,12 @@ abstract class CheckAndroidApiCompatibilityTask : DefaultTask() {
             else -> false
         }
 
-    private fun isCheckedJdkOrAndroidType(internalName: String): Boolean {
-        if (internalName == "java/lang/invoke/LambdaMetafactory" ||
+    private fun isD8DesugaredBootstrapOwner(internalName: String): Boolean =
+        internalName == "java/lang/invoke/LambdaMetafactory" ||
             internalName == "java/lang/invoke/StringConcatFactory"
-        ) {
+
+    private fun isCheckedJdkOrAndroidType(internalName: String): Boolean {
+        if (isD8DesugaredBootstrapOwner(internalName)) {
             return false // Desugared by D8
         }
         return internalName.startsWith("java/") ||
@@ -245,6 +482,7 @@ abstract class CheckAndroidApiCompatibilityTask : DefaultTask() {
         memberKey: String,
         isMethod: Boolean,
     ): Int? {
+        val isConstructor = isMethod && (memberKey.startsWith("<init>(") || memberKey.startsWith("<clinit>("))
         var bestSince: Int? = null
         val visited = mutableSetOf<String>()
 
@@ -261,6 +499,7 @@ abstract class CheckAndroidApiCompatibilityTask : DefaultTask() {
                 }
             }
 
+            if (isConstructor) return
             for ((parentName, edgeSince) in info.parents) {
                 dfs(parentName, maxOf(inheritedMinSince, edgeSince))
             }
