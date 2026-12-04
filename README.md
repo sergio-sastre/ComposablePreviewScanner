@@ -156,6 +156,7 @@ If you encounter any issues when executing the screenshot tests, take a look at 
 1. [Glance Previews Support](#glance-previews-support)
 2. [Wear Tile Previews Support](#wear-tile-previews-support)
 3. [Compose Multiplatform Support](#compose-multiplatform-support)
+4. [Dumping Scan Results in a Gradle Task](#dumping-scan-results-in-a-gradle-task)
 
 ## API   
 `AndroidComposablePreviewScanner`, `GlanceComposablePreviewScanner` and `WearTilePreviewScanner` share a similar API.
@@ -226,6 +227,7 @@ Classpath(
     rootDir = layout.buildDirectory.get().asFile.absolutePath,
 )
 ```
+For a complete Gradle task setup using `rootDir`, see [Dumping Scan Results in a Gradle Task](#dumping-scan-results-in-a-gradle-task).
 
 <details>
 <summary>Click to see scanning Source Set instructions</summary>
@@ -294,9 +296,101 @@ Apart from `scanPackageTrees(include:List<String>, exclude:List<String>)`, there
 2. From a file containing the ScanResult. This speeds up your screenshot tests, since it avoids the time-consuming process of scanning each time by reusing previously scanned data: <br/>
    2.1. `scanFile(jsonFile: File)`. Use this for JVM-based screenshot testing libraries (i.e. Roborazzi & Paparazzi).<br/>
    2.2. `scanFile(targetInputStream: InputStream, customPreviewsInfoInputStream: InputStream)`. This is meant for Instrumentation-based screenshot testing libraries.<br/><br/>
-For Instrumentation tests, the recommended way to dump the scan result is via a custom Gradle task — available since version `0.11.0` (see [Instrumentation Screenshot Tests](#instrumentation-screenshot-tests) for the full setup using `Classpath(..., rootDir)` and `dumpScanResultToFileInAssets(assetsDir, ...)`).
+To generate these scan result files, see [Dumping Scan Results in a Gradle Task](#dumping-scan-results-in-a-gradle-task) (recommended since `0.11.0`), which also covers the unit test alternative.
+</details>
 
-Alternatively, you can create a unit test for that:
+### Dumping Scan Results in a Gradle Task
+> [!NOTE]
+> Available since version **0.11.0**. If you are using an earlier version, use the unit test alternative below.
+
+You can use `ScanResultDumper` inside a custom Gradle task to pre-scan your previews and dump the result into `.json` files:
+- **Instrumentation screenshot tests**: Required so the scan result is packaged into `androidTest` assets and always up-to-date before tests run (see [Instrumentation Screenshot Tests](#instrumentation-screenshot-tests)).
+- **JVM screenshot tests**: Optional optimization to reuse previously scanned data via `scanFile(jsonFile)` instead of scanning on every test run.
+
+> [!WARNING]
+> **Known issue ([#182](https://github.com/sergio-sastre/ComposablePreviewScanner/issues/182)):** `ScanResultDumper` currently requires running Gradle with **JDK < 24** (e.g. JDK 21) because ClassGraph's `enableMemoryMapping()` is not supported on Java 24+. Until this is fixed, if your environment uses JDK 24+ (such as newer Android Studio versions), run your dump task with JDK 21:
+> ```bash
+> JAVA_HOME=$(/usr/libexec/java_home -v 21) ./gradlew :myDumpPreviewsTask
+> ```
+
+Add the following to your module's `build.gradle.kts`:
+
+```kotlin
+// At the top of your module's build.gradle.kts (above plugins { ... })
+buildscript {
+    repositories {
+        mavenCentral() // or maven("https://jitpack.io")
+    }
+    dependencies {
+        classpath("io.github.sergio-sastre.ComposablePreviewScanner:core:<version>") // 0.11.0+
+    }
+}
+
+import org.gradle.api.attributes.Attribute
+import sergio.sastre.composable.preview.scanner.core.scanner.config.classpath.Classpath
+import sergio.sastre.composable.preview.scanner.core.scanner.config.classpath.SourceSet
+import sergio.sastre.composable.preview.scanner.core.scanresult.dump.ScanResultDumper
+
+abstract class DumpPreviewsTask : DefaultTask() {
+    @get:InputDirectory
+    abstract val compiledClassesDir: DirectoryProperty
+
+    @get:Internal
+    abstract val moduleBuildDir: DirectoryProperty
+
+    @get:org.gradle.api.tasks.Classpath
+    abstract val externalPreviewsClasspath: ConfigurableFileCollection
+
+    @get:OutputDirectory
+    abstract val outputAssetsDir: DirectoryProperty
+
+    @TaskAction
+    fun dump() {
+        ScanResultDumper()
+            .setExternalPreviewsClasspath(externalPreviewsClasspath.files.toList())
+            .setTargetSourceSet(
+                Classpath(
+                    sourceSet = SourceSet.MAIN, // or SCREENSHOT_TEST / ANDROID_TEST
+                    variantName = "debug",
+                    rootDir = moduleBuildDir.get().asFile.absolutePath,
+                )
+            )
+            .scanPackageTrees("my.package")
+            // For instrumentation tests (writes scan_result.json and custom_previews.json into assetsDir):
+            .dumpScanResultToFileInAssets(
+                assetsDir = outputAssetsDir.get().asFile,
+                scanFileName = "scan_result.json",
+            )
+            // Or for JVM unit tests:
+            // .dumpScanResultToFile(filePath = "${outputAssetsDir.get().asFile.absolutePath}/scan_result.json")
+    }
+}
+
+val dumpPreviews by tasks.registering(DumpPreviewsTask::class) {
+    dependsOn("compileDebugKotlin")
+    compiledClassesDir.set(layout.buildDirectory.dir("tmp/kotlin-classes/debug"))
+    moduleBuildDir.set(layout.buildDirectory)
+    outputAssetsDir.set(layout.projectDirectory.dir("src/androidTest/assets"))
+    externalPreviewsClasspath.from(
+        configurations.getByName("debugCompileClasspath").incoming.artifactView {
+            attributes {
+                attribute(Attribute.of("artifactType", String::class.java), "android-classes-jar")
+            }
+        }.files
+    )
+}
+
+// Run dumpPreviews automatically before packaging androidTest assets
+tasks.matching { it.name == "mergeDebugAndroidTestAssets" }.configureEach {
+    dependsOn(dumpPreviews)
+}
+```
+
+> [!NOTE]
+> `setExternalPreviewsClasspath` is needed in a Gradle task even if you don't define your own custom preview annotations, because Gradle's `buildscript` classpath does not include your module's dependencies (including `androidx.compose.ui:ui-tooling-preview` and `androidx.wear.compose:compose-ui-tooling` for built-in multipreviews like `@PreviewLightDark`, `@PreviewFontScale`, `@PreviewScreenSizes`, or `@WearPreviewDevices`). You can also point `outputAssetsDir` to `layout.buildDirectory.dir("generated/scan-assets")` and register it via `androidComponents` (`variant.androidTest?.sources?.assets?.addGeneratedSourceDirectory(...)`) to avoid writing into `src/`.
+
+<details>
+<summary>Alternative: Dump scan results via a unit test</summary>
 
 ```kotlin
 class SaveScanResultInFiles {
@@ -312,11 +406,19 @@ class SaveScanResultInFiles {
             // for instrumentation tests
             .dumpScanResultToFileInAssets(
                 scanFileName = scanResultFileName,
-                variantName = "myFlavour",
+                variantName = "myFlavour", // optional
             )
+
+        assert(
+            assetsFilePath(
+                fileName = scanResultFileName
+            ).exists()
+        )
     }
 }
 ```
+
+Ensure that the `.json` with the scan result is up-to-date before executing the instrumentation screenshot tests (for instance, run this unit test before your instrumentation tests).
 </details>
 
 ## JVM Screenshot Tests
@@ -728,107 +830,7 @@ Therefore, the current way to support instrumentation tests, is by previously du
 <details>
 <summary>Click to see Instrumentation implementation details</summary>
 
-1. Dump the scan result via a custom Gradle task in your module's `build.gradle.kts` (recommended) so it is always up-to-date before executing instrumentation screenshot tests:
-
-> [!NOTE]
-> Available since version **0.11.0**. If you are using an earlier version, use the unit test alternative below.
-
-```kotlin
-// At the top of your module's build.gradle.kts (above plugins { ... })
-buildscript {
-    repositories {
-        maven("https://jitpack.io")
-    }
-    dependencies {
-        classpath("com.github.sergio-sastre.ComposablePreviewScanner:core:<version>") // 0.11.0+
-    }
-}
-
-import org.gradle.api.attributes.Attribute
-import sergio.sastre.composable.preview.scanner.core.scanner.config.classpath.Classpath
-import sergio.sastre.composable.preview.scanner.core.scanner.config.classpath.SourceSet
-import sergio.sastre.composable.preview.scanner.core.scanresult.dump.ScanResultDumper
-
-abstract class DumpPreviewsTask : DefaultTask() {
-    @get:InputDirectory
-    abstract val compiledClassesDir: DirectoryProperty
-
-    @get:Internal
-    abstract val moduleBuildDir: DirectoryProperty
-
-    @get:org.gradle.api.tasks.Classpath
-    abstract val externalPreviewsClasspath: ConfigurableFileCollection
-
-    @get:OutputDirectory
-    abstract val outputAssetsDir: DirectoryProperty
-
-    @TaskAction
-    fun dump() {
-        ScanResultDumper()
-            .setExternalPreviewsClasspath(externalPreviewsClasspath.files.toList())
-            .setTargetSourceSet(
-                Classpath(
-                    sourceSet = SourceSet.MAIN,
-                    variantName = "debug",
-                    rootDir = moduleBuildDir.get().asFile.absolutePath,
-                )
-            )
-            .scanPackageTrees("my.package")
-            .dumpScanResultToFileInAssets(
-                assetsDir = outputAssetsDir.get().asFile,
-                scanFileName = "scan_result.json",
-            )
-    }
-}
-
-val dumpPreviews by tasks.registering(DumpPreviewsTask::class) {
-    dependsOn("compileDebugKotlin")
-    compiledClassesDir.set(layout.buildDirectory.dir("tmp/kotlin-classes/debug"))
-    moduleBuildDir.set(layout.buildDirectory)
-    outputAssetsDir.set(layout.projectDirectory.dir("src/androidTest/assets"))
-    externalPreviewsClasspath.from(
-        configurations.getByName("debugCompileClasspath").incoming.artifactView {
-            attributes {
-                attribute(Attribute.of("artifactType", String::class.java), "android-classes-jar")
-            }
-        }.files
-    )
-}
-
-// Run dumpPreviews automatically before packaging androidTest assets
-tasks.matching { it.name == "mergeDebugAndroidTestAssets" }.configureEach {
-    dependsOn(dumpPreviews)
-}
-```
-
-> **Note:** `setExternalPreviewsClasspath` is needed in a Gradle task even if you don't define your own custom preview annotations, because Gradle's `buildscript` classpath does not include your module's dependencies (including `androidx.compose.ui:ui-tooling-preview` and `androidx.wear.compose:compose-ui-tooling` for built-in multipreviews like `@PreviewLightDark`, `@PreviewFontScale`, `@PreviewScreenSizes`, or `@WearPreviewDevices`). You can also point `outputAssetsDir` to `layout.buildDirectory.dir("generated/scan-assets")` and register it via `androidComponents` (`variant.androidTest?.sources?.assets?.addGeneratedSourceDirectory(...)`) to avoid writing into `src/`.
-
-<details>
-<summary>Alternative: Run the scan in a unit test</summary>
-
-```kotlin
-class SaveScanResultInAssets {
-    @Test
-    fun `task -- save scan result in assets`() {
-        val scanResultFileName = "scan_result.json"
-
-        ScanResultDumper()
-            .scanPackageTrees("my.package")
-            .dumpScanResultToFileInAssets(
-                scanFileName = scanResultFileName
-            )
-
-        assert(
-           assetsFilePath(
-               fileName = scanResultFileName
-           ).exists())
-    }
-}
-```
-
-Ensure that the `.json` with the scan result is up-to-date before executing the instrumentation screenshot tests (for instance, run this unit test before your instrumentation tests).
-
-</details>
+1. Dump the scan result into your `androidTest` assets (e.g. `src/androidTest/assets/scan_result.json` and `custom_previews.json`) so it is always up-to-date before executing instrumentation screenshot tests. Follow the [Dumping Scan Results in a Gradle Task](#dumping-scan-results-in-a-gradle-task) guide (recommended since `0.11.0`, or use the unit test alternative described there).
 
 2. In your instrumentation test, read both files from `assets`:
 
@@ -924,7 +926,7 @@ Let's say we want to enable some custom Dropshots Config for some Previews, for 
    }
    ```
 
-3. Create the corresponding Parameterized Test:
+4. Create the corresponding Parameterized Test:
 
 ```kotlin
    @RunWith(ParameterizedTestRunner::class)
@@ -1171,12 +1173,20 @@ To ensure continuous quality, the following tasks handle environment prerequisit
 These tasks are executed locally during development and automatically in our **CI pipeline** for every PR:
 1. API logic tests: `./gradlew :tests:testApi`
 2. SourceSet logic tests: `./gradlew :tests:testSourceSets`
-3. Paparazzi integration tests: `./gradlew :tests:paparazziPreviews` and `./gradlew :tests:paparazziPreviews -Pverify=true`
-4. Roborazzi integration tests: `./gradlew :tests:roborazziPreviews` and `./gradlew :tests:roborazziPreviews -Pverify=true`
-5. API Binary Compatibility (Metalava): `./gradlew apiCheck`
-6. Performance Benchmark & RAM verification: `./gradlew :benchmark:benchmark`
-
-Custom gradle tasks for Android-testify integration tests (i.e. instrumentation screenshot testing libraries) coming soon
+3. Gradle task vs. unit-test scan parity tests: `./gradlew :tests:testGradleMainSourceSetParity`
+4. Paparazzi integration tests:
+   - Runtime: `./gradlew paparazziPreviewsRuntime` and `./gradlew paparazziPreviewsRuntime -Pverify=true`
+   - SourceSet: `./gradlew paparazziPreviewsSourceSet` and `./gradlew paparazziPreviewsSourceSet -Pverify=true`
+5. Roborazzi integration tests:
+   - Runtime: `./gradlew roborazziPreviewsRuntime` and `./gradlew roborazziPreviewsRuntime -Pverify=true`
+   - SourceSet: `./gradlew roborazziPreviewsSourceSet` and `./gradlew roborazziPreviewsSourceSet -Pverify=true`
+6. Scanning instrumentation tests (verifying Gradle-dumped & unit-test-dumped scan results on device/emulator): `./gradlew :tests:scanningInstrumentationTest`
+7. Android-Testify instrumentation screenshot tests:
+   - Android Previews: `./gradlew testifyAndroidPreviews` and `./gradlew testifyAndroidPreviews -Pverify=true` (supports `-PnumShards=2`)
+   - Glance Previews: `./gradlew testifyGlancePreviews` and `./gradlew testifyGlancePreviews -Pverify=true`
+   - Wear Tile Previews: `./gradlew testifyWearTilePreviews` and `./gradlew testifyWearTilePreviews -Pverify=true`
+8. API Binary Compatibility (Metalava): `./gradlew core:metalavaCheckCompatibility android:metalavaCheckCompatibility glance:metalavaCheckCompatibilityRelease wear:metalavaCheckCompatibilityRelease --parallel`
+9. Performance Benchmark & RAM verification: `./gradlew :benchmark:benchmark`
 </details>
 
 # Troubleshooting
@@ -1267,7 +1277,7 @@ internal fun MapScreenPreview() {
 
 # Roadmap 
 - [x] **Support for Wear Tile Previews**
-- [ ] **Better integration in Gradle tasks**: This helps to speed up the test execution & provide better support for instrumentation testing libraries.
+- [x] **Better integration in Gradle tasks**: This helps to speed up the test execution & provide better support for instrumentation testing libraries.
 - [ ] **KSP support**: This enables running Screenshot tests for Previews in `common` on other platforms (e.g. iOS) with libraries that support it (e.g. Roborazzi).
 - [ ] **General speed and memory consumption improvements**
 
