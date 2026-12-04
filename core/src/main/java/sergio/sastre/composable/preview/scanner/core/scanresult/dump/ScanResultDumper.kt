@@ -2,6 +2,7 @@ package sergio.sastre.composable.preview.scanner.core.scanresult.dump
 
 import io.github.classgraph.ClassGraph
 import io.github.classgraph.ScanResult
+import nonapi.io.github.classgraph.utils.VersionFinder
 import sergio.sastre.composable.preview.scanner.core.scanner.config.classpath.Classpath
 import sergio.sastre.composable.preview.scanner.core.scanresult.RequiresLargeHeap
 import sergio.sastre.composable.preview.scanner.core.annotations.RequiresShowStandardStreams
@@ -29,7 +30,12 @@ class ScanResultDumper {
         .enableClassInfo()
         .enableMethodInfo()
         .enableAnnotationInfo()
-        .enableMemoryMapping()
+        .apply {
+            // Otherwise Classgraph throws exception on Java 24+
+            if (VersionFinder.JAVA_MAJOR_VERSION < 24) {
+                enableMemoryMapping()
+            }
+        }
 
     private val scanResultLogger = ScanResultLogger()
     private var externalPreviewsClasspath: List<File> = emptyList()
