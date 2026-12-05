@@ -15,6 +15,17 @@ fun Double.fmt1(): String = String.format(Locale.US, "%.1f", this)
 
 val baselineDir: File = File(project.projectDir, "baseline")
 
+val activeRuntimeJdkVersion: Int = (project.findProperty("runtimeJdkVersion") as? String)
+    ?.trim()
+    ?.takeIf { it.isNotEmpty() }
+    ?.toInt()
+    ?: 17
+
+val appendBenchmarkResults: Boolean = (project.findProperty("appendBenchmarkResults") as? String)
+    ?.trim()
+    ?.equals("true", ignoreCase = true)
+    ?: false
+
 data class BenchmarkThresholdConfig(
     val expectedScoreMs: Double,
     val improvementFloorScoreMs: Double,
@@ -34,7 +45,8 @@ enum class BenchmarkGroup(
     val order: Int
 ) {
     BUILD_TIME("build-time", "⚡ Build Time Scanner", "Full classpath scanning across all packages", "report-buildtime.html", "Build Time Scanner Benchmark Report", 1),
-    MAIN_SOURCE_SET("main-source-set", "📁 Main Source Set Scanner", "Targeted scanning of the main source set classpath", "report-mainsourceset.html", "Main Source Set Benchmark Report", 2);
+    MAIN_SOURCE_SET("main-source-set", "📁 Main Source Set Scanner", "Scans compiled classes of the main source set only (via setTargetSourceSet, excluding dependencies & test classpath)", "report-mainsourceset.html", "Main Source Set Benchmark Report", 2),
+    JDK_COMPARISON("jdk-comparison", "☕ JDK Comparison (Memory Mapping ON vs OFF)", "Direct comparison of the same benchmark across JDK versions to measure ClassGraph enableMemoryMapping() impact", "report-jdk-comparison.html", "JDK Comparison Benchmark Report", 3);
 
     companion object {
         fun fromClassName(simpleClassName: String): BenchmarkGroup =
@@ -55,7 +67,7 @@ fun tolerancePercentFor(group: BenchmarkGroup, propKey: String): Double {
 
     return when (group) {
         BenchmarkGroup.MAIN_SOURCE_SET -> 5.0
-        BenchmarkGroup.BUILD_TIME -> 8.0
+        BenchmarkGroup.BUILD_TIME, BenchmarkGroup.JDK_COMPARISON -> 8.0
     }
 }
 
@@ -71,25 +83,27 @@ fun variantLabelFor(simpleClassName: String): String {
     }
 }
 
-fun thresholdConfigFor(simpleClassName: String): BenchmarkThresholdConfig {
+fun thresholdConfigFor(simpleClassName: String, jdkVersion: Int = activeRuntimeJdkVersion): BenchmarkThresholdConfig {
     val group = BenchmarkGroup.fromClassName(simpleClassName)
     val defaultScore = when (group) {
         BenchmarkGroup.MAIN_SOURCE_SET -> readNumericProperty("expectedScoreMs", 85.0)
-        BenchmarkGroup.BUILD_TIME -> readNumericProperty("expectedBuildTimeScoreMs", 1400.0)
+        BenchmarkGroup.BUILD_TIME, BenchmarkGroup.JDK_COMPARISON -> readNumericProperty("expectedBuildTimeScoreMs", 1400.0)
     }
     val defaultRam = when (group) {
         BenchmarkGroup.MAIN_SOURCE_SET -> readNumericProperty("expectedRamMb", 2.50)
-        BenchmarkGroup.BUILD_TIME -> readNumericProperty("expectedBuildTimeRamMb", 210.0)
+        BenchmarkGroup.BUILD_TIME, BenchmarkGroup.JDK_COMPARISON -> readNumericProperty("expectedBuildTimeRamMb", 210.0)
     }
 
     val propKey = simpleClassName.removeSuffix("Benchmark")
     val scorePropNames = buildList {
+        add("expected${propKey}Jdk${jdkVersion}ScoreMs")
         add("expected${propKey}ScoreMs")
         if (simpleClassName == "MainSourceSetBenchmark") add("expectedScoreMs")
         if (simpleClassName.contains("Filter")) add("expectedBuildTimePreviewIterationScoreMs")
         if (simpleClassName.contains("Iteration")) add("expectedBuildTimePreviewFiltersScoreMs")
     }
     val ramPropNames = buildList {
+        add("expected${propKey}Jdk${jdkVersion}RamMb")
         add("expected${propKey}RamMb")
         if (simpleClassName == "MainSourceSetBenchmark") add("expectedRamMb")
         if (simpleClassName.contains("Filter")) add("expectedBuildTimePreviewIterationRamMb")
@@ -104,10 +118,12 @@ fun thresholdConfigFor(simpleClassName: String): BenchmarkThresholdConfig {
     val tolerance = tolerancePercentFor(group, propKey)
 
     val floorScore = expScore * (1.0 - tolerance / 100.0)
-    val maxScore = (project.findProperty("maxAllowed${propKey}ScoreMs") as? String)?.toDoubleOrNull()
+    val maxScore = listOf("maxAllowed${propKey}Jdk${jdkVersion}ScoreMs", "maxAllowed${propKey}ScoreMs")
+        .firstNotNullOfOrNull { (project.findProperty(it) as? String)?.toDoubleOrNull() }
         ?: (expScore * (1.0 + tolerance / 100.0))
     val floorRam = expRam * (1.0 - tolerance / 100.0)
-    val maxRam = (project.findProperty("maxAllowed${propKey}RamMb") as? String)?.toDoubleOrNull()
+    val maxRam = listOf("maxAllowed${propKey}Jdk${jdkVersion}RamMb", "maxAllowed${propKey}RamMb")
+        .firstNotNullOfOrNull { (project.findProperty(it) as? String)?.toDoubleOrNull() }
         ?: (expRam * (1.0 + tolerance / 100.0))
 
     return BenchmarkThresholdConfig(expScore, floorScore, maxScore, expRam, floorRam, maxRam, tolerance)
@@ -144,10 +160,15 @@ data class BenchmarkEntryResult(
     val avgRam: Double,
     val ramMedian: Double,
     val ramIqr: MedianIqrResult,
-    val thresholdConfig: BenchmarkThresholdConfig
+    val thresholdConfig: BenchmarkThresholdConfig,
+    val jdkVersion: Int = 17
 ) {
     val group: BenchmarkGroup get() = BenchmarkGroup.fromClassName(simpleClassName)
     val variantLabel: String get() = variantLabelFor(simpleClassName)
+    val memoryMappingEnabled: Boolean get() = jdkVersion < 24
+    val jdkBadgeLabel: String
+        get() = if (memoryMappingEnabled) "JDK $jdkVersion · Memory Mapping ON" else "JDK $jdkVersion · Memory Mapping OFF"
+    val baselineLookupKeys: List<String> get() = listOf("${simpleClassName}_jdk$jdkVersion", simpleClassName)
     val displayName: String get() = "$simpleClassName.$methodName"
     val speedPassed: Boolean get() = speedMedian <= thresholdConfig.maxAllowedScoreMs
     val ramPassed: Boolean get() = ramValues.isNotEmpty() && ramMedian <= thresholdConfig.maxAllowedRamMb
@@ -164,13 +185,13 @@ val generateBenchmarkHtmlReport = tasks.register("generateBenchmarkHtmlReport") 
     onlyIf {
         val mainState = tasks.named("mainBenchmark").get().state
         val reportsDir = layout.buildDirectory.dir("reports/benchmarks").get().asFile
-        (mainState.executed && mainState.failure == null) || findLatestJsonReport(reportsDir) != null
+        (mainState.executed && mainState.failure == null) ||
+            findLatestJsonReport(reportsDir) != null ||
+            findRunSnapshotDirs(reportsDir).isNotEmpty()
     }
     doLast {
         val reportsDir = layout.buildDirectory.dir("reports/benchmarks").get().asFile
-        val jsonFile = findLatestJsonReport(reportsDir)
-            ?: throw GradleException("No benchmark JSON report found in ${reportsDir.absolutePath}")
-        buildHtmlReportFile(reportsDir, jsonFile)
+        buildHtmlReportFile(reportsDir)
     }
 }
 
@@ -214,12 +235,12 @@ val saveBaseline = tasks.register("saveBaseline") {
         }
         val timestamp = java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"))
         val gitInfo = currentGitInfo()
-        File(baselineDir, "baseline-meta.txt").writeText("$gitInfo ($timestamp)")
+        File(baselineDir, "baseline-meta.txt").writeText("$gitInfo | JDK $activeRuntimeJdkVersion ($timestamp)")
 
         println("\n=======================================================")
         println("💾 Benchmark Baseline Snapshot saved successfully!")
         println("• Location: file://${baselineDir.absolutePath}")
-        println("• Reference: $gitInfo ($timestamp)")
+        println("• Reference: $gitInfo | JDK $activeRuntimeJdkVersion ($timestamp)")
         println("• Run any benchmark now to see A/B comparison diffs.")
         println("=======================================================\n")
     }
@@ -248,7 +269,21 @@ afterEvaluate {
     tasks.named("mainBenchmark").configure {
         doFirst {
             val reportsDir = layout.buildDirectory.dir("reports/benchmarks").get().asFile
-            reportsDir.walkTopDown().filter { it.extension == "json" || it.name.startsWith("ram_") }.forEach { it.delete() }
+            val runsDir = File(reportsDir, "runs")
+            if (!appendBenchmarkResults && runsDir.exists()) {
+                runsDir.deleteRecursively()
+            }
+            reportsDir.listFiles()?.forEach { child ->
+                if (child.name == "main") {
+                    child.deleteRecursively()
+                } else if (child.isFile && (child.extension == "json" || child.name.startsWith("ram_"))) {
+                    child.delete()
+                }
+            }
+        }
+        doLast {
+            val reportsDir = layout.buildDirectory.dir("reports/benchmarks").get().asFile
+            archiveCurrentRunSnapshot(reportsDir, activeRuntimeJdkVersion)
         }
         finalizedBy(generateBenchmarkHtmlReport, verifyBenchmarkThreshold)
     }
@@ -329,7 +364,48 @@ fun evaluateBaselineComparison(
 }
 
 fun findLatestJsonReport(reportsDir: File): File? =
-    reportsDir.walkTopDown().filter { it.extension == "json" && it.length() > 10 }.maxByOrNull { it.lastModified() }
+    reportsDir.walkTopDown()
+        .onEnter { it.name != "runs" }
+        .filter { it.extension == "json" && it.length() > 10 }
+        .maxByOrNull { it.lastModified() }
+
+fun findRunSnapshotDirs(reportsDir: File): List<Pair<Int, File>> {
+    val runsDir = File(reportsDir, "runs")
+    if (!runsDir.exists()) return emptyList()
+    return runsDir.listFiles()
+        ?.filter { it.isDirectory && it.name.startsWith("jdk") && File(it, "main.json").exists() }
+        ?.mapNotNull { dir ->
+            val jdk = dir.name.removePrefix("jdk").toIntOrNull() ?: return@mapNotNull null
+            jdk to dir
+        }
+        ?.sortedBy { it.first }
+        ?: emptyList()
+}
+
+fun archiveCurrentRunSnapshot(reportsDir: File, jdkVersion: Int) {
+    val jsonFile = findLatestJsonReport(reportsDir) ?: return
+    val targetDir = File(reportsDir, "runs/jdk$jdkVersion")
+    if (targetDir.exists()) {
+        targetDir.deleteRecursively()
+    }
+    targetDir.mkdirs()
+    jsonFile.copyTo(File(targetDir, "main.json"), overwrite = true)
+    reportsDir.listFiles { file -> file.isFile && file.name.startsWith("ram_") }?.forEach { file ->
+        file.copyTo(File(targetDir, file.name), overwrite = true)
+    }
+}
+
+fun loadAllRunEntries(reportsDir: File): List<BenchmarkEntryResult> {
+    val snapshots = findRunSnapshotDirs(reportsDir)
+    if (snapshots.isNotEmpty()) {
+        return snapshots.flatMap { (jdkVersion, dir) ->
+            parseBenchmarkEntries(File(dir, "main.json").readText(), dir, jdkVersion)
+        }
+    }
+    val jsonFile = findLatestJsonReport(reportsDir)
+        ?: throw GradleException("No benchmark JSON report found in ${reportsDir.absolutePath}")
+    return parseBenchmarkEntries(jsonFile.readText(), reportsDir, activeRuntimeJdkVersion)
+}
 
 fun calculatePercentDiff(actual: Double, baseline: Double): String {
     if (baseline <= 0.0) return "N/A"
@@ -350,7 +426,11 @@ fun loadBaselineEntries(): Pair<String?, Map<String, BenchmarkEntryResult>> {
     return meta to entries
 }
 
-fun parseBenchmarkEntries(jsonText: String, reportsDir: File): List<BenchmarkEntryResult> {
+fun parseBenchmarkEntries(
+    jsonText: String,
+    reportsDir: File,
+    jdkVersion: Int = activeRuntimeJdkVersion
+): List<BenchmarkEntryResult> {
     val entryRegex = Regex(
         """"benchmark"\s*:\s*"([^"]+)"[\s\S]*?"primaryMetric"\s*:\s*\{[\s\S]*?"score"\s*:\s*([^,\s{}]+)[\s\S]*?"rawData"\s*:\s*\[\s*\[([\d.,\s]+)\]\s*\]"""
     )
@@ -402,13 +482,14 @@ fun parseBenchmarkEntries(jsonText: String, reportsDir: File): List<BenchmarkEnt
             avgRam = ramValues.takeIf { it.isNotEmpty() }?.average() ?: 0.0,
             ramMedian = ramMedian,
             ramIqr = ramIqrResult,
-            thresholdConfig = thresholdConfigFor(simpleClassName)
+            thresholdConfig = thresholdConfigFor(simpleClassName, jdkVersion),
+            jdkVersion = jdkVersion
         )
     }
 }
 
 fun checkPerformanceThreshold(jsonFile: File, reportsDir: File) {
-    val entries = parseBenchmarkEntries(jsonFile.readText(), reportsDir)
+    val entries = parseBenchmarkEntries(jsonFile.readText(), reportsDir, activeRuntimeJdkVersion)
     val (baselineMeta, baselineMap) = loadBaselineEntries()
     val errors = mutableListOf<String>()
 
@@ -416,7 +497,8 @@ fun checkPerformanceThreshold(jsonFile: File, reportsDir: File) {
     val ramNoisePercent = readNumericProperty("ramNoisePercent", 3.0)
 
     println("\n=======================================================")
-    println("🔍 Performance Threshold Verification (Median & IQR vs Static Ceiling):")
+    val mmapStatus = if (activeRuntimeJdkVersion < 24) "Memory Mapping ON" else "Memory Mapping OFF"
+    println("🔍 Performance Threshold Verification [JDK $activeRuntimeJdkVersion · $mmapStatus] (Median & IQR vs Static Ceiling):")
     if (baselineMeta != null) {
         println("⚖️ Active A/B Comparison vs Saved Baseline Snapshot: $baselineMeta")
     }
@@ -449,13 +531,13 @@ fun checkPerformanceThreshold(jsonFile: File, reportsDir: File) {
                 else -> "✅ WITHIN TARGET BAND (fails if > ${cfg.maxAllowedRamMb.fmt()} MB | safe margin: +${ramMargin.fmt()} MB)"
             }
 
-            println("📌 Benchmark: ${entry.displayName} [${entry.variantLabel}]")
+            println("📌 Benchmark: ${entry.displayName} [${entry.variantLabel} | ${entry.jdkBadgeLabel}]")
             println("• Speed Threshold: Target = ${cfg.expectedScoreMs.fmt()} ms (±${cfg.tolerancePercent.fmt1()}%) | Improvement < ${cfg.improvementFloorScoreMs.fmt()} ms | Fail > ${cfg.maxAllowedScoreMs.fmt()} ms")
             println("• Actual Speed:    ${entry.speedMedian.fmt()} ms (IQR: [${entry.speedIqr.q1.fmt()}..${entry.speedIqr.q3.fmt()}] ms | Raw Avg: ${entry.score.fmt()} ms ± ${entry.scoreError.fmt()} ms) [$speedDiff vs target] -> $speedStatus")
             println("• Alloc Threshold: Target = ${cfg.expectedRamMb.fmt()} MB (±${cfg.tolerancePercent.fmt1()}%) | Improvement < ${cfg.improvementFloorRamMb.fmt()} MB | Fail > ${cfg.maxAllowedRamMb.fmt()} MB")
             println("• Actual Alloc:    ${entry.ramMedian.fmt()} MB (IQR: [${entry.ramIqr.q1.fmt()}..${entry.ramIqr.q3.fmt()}] MB | Raw Avg: ${entry.avgRam.fmt()} MB) [$ramDiff vs target] -> $ramStatus")
 
-            val baselineEntry = baselineMap[entry.simpleClassName]
+            val baselineEntry = entry.baselineLookupKeys.firstNotNullOfOrNull { baselineMap[it] }
             if (baselineEntry != null) {
                 val speedComp = evaluateBaselineComparison(
                     candidateIqr = entry.speedIqr,
@@ -503,6 +585,30 @@ fun checkPerformanceThreshold(jsonFile: File, reportsDir: File) {
     }
 }
 
+fun buildReportSections(entries: List<BenchmarkEntryResult>): List<Pair<BenchmarkGroup, List<BenchmarkEntryResult>>> {
+    val entriesByClass = entries.groupBy { it.simpleClassName }
+    val multiJdkClasses = entriesByClass.filterValues { list -> list.map { it.jdkVersion }.distinct().size > 1 }
+    val primaryJdkByClass = entriesByClass.mapValues { (_, list) -> list.minOf { it.jdkVersion } }
+
+    val standardEntries = entries.filter { entry ->
+        entry.simpleClassName !in multiJdkClasses || entry.jdkVersion == primaryJdkByClass[entry.simpleClassName]
+    }
+    val sections = standardEntries
+        .groupBy { it.group }
+        .toList()
+        .sortedBy { it.first.order }
+        .toMutableList()
+
+    if (multiJdkClasses.isNotEmpty()) {
+        val comparisonEntries = multiJdkClasses.values
+            .flatten()
+            .sortedWith(compareBy<BenchmarkEntryResult> { it.simpleClassName }.thenBy { it.jdkVersion })
+        sections.add(BenchmarkGroup.JDK_COMPARISON to comparisonEntries)
+    }
+
+    return sections
+}
+
 fun renderReportHtml(
     entries: List<BenchmarkEntryResult>,
     chartJsScriptSrc: String,
@@ -511,8 +617,9 @@ fun renderReportHtml(
     baselineMap: Map<String, BenchmarkEntryResult> = emptyMap(),
     baselineMeta: String? = null
 ): String {
-    val displayedEntries = if (filterGroupId != null) entries.filter { it.group.id == filterGroupId } else entries
-    val grouped = displayedEntries.groupBy { it.group }.toList().sortedBy { it.first.order }
+    val allSections = buildReportSections(entries)
+    val grouped = if (filterGroupId != null) allSections.filter { it.first.id == filterGroupId } else allSections
+    val displayedEntries = grouped.flatMap { it.second }
     val allPassed = displayedEntries.all { it.speedPassed && it.ramPassed }
 
     val speedNoisePercent = readNumericProperty("speedNoisePercent", 5.0)
@@ -520,9 +627,14 @@ fun renderReportHtml(
 
     val sectionsHtml = StringBuilder()
     val chartsJs = StringBuilder()
+    var chartIdx = 0
 
     grouped.forEach { (group, groupEntries) ->
-        val groupBannerClass = if (group == BenchmarkGroup.MAIN_SOURCE_SET) "group-main-source-set" else "group-build-time"
+        val groupBannerClass = when (group) {
+            BenchmarkGroup.MAIN_SOURCE_SET -> "group-main-source-set"
+            BenchmarkGroup.JDK_COMPARISON -> "group-jdk-comparison"
+            BenchmarkGroup.BUILD_TIME -> "group-build-time"
+        }
         sectionsHtml.append(
             """
             <section class="benchmark-group-section card $groupBannerClass" data-group="${group.id}">
@@ -537,7 +649,7 @@ fun renderReportHtml(
         ).append("\n")
 
         groupEntries.forEach { entry ->
-            val idx = entries.indexOf(entry)
+            val idx = chartIdx++
             val cfg = entry.thresholdConfig
             val speedDiff = calculatePercentDiff(entry.speedMedian, cfg.expectedScoreMs)
             val ramDiff = if (entry.ramValues.isEmpty()) "N/A" else calculatePercentDiff(entry.ramMedian, cfg.expectedRamMb)
@@ -548,8 +660,9 @@ fun renderReportHtml(
                 entry.variantLabel.contains("Filter", ignoreCase = true) || entry.variantLabel.contains("Iteration", ignoreCase = true) -> "variant-tag variant-iteration"
                 else -> "variant-tag"
             }
+            val jdkTagClass = if (entry.memoryMappingEnabled) "jdk-tag" else "jdk-tag jdk-no-mmap"
 
-            val baselineEntry = baselineMap[entry.simpleClassName]
+            val baselineEntry = entry.baselineLookupKeys.firstNotNullOfOrNull { baselineMap[it] }
 
             val speedComp = baselineEntry?.let {
                 evaluateBaselineComparison(
@@ -628,7 +741,10 @@ fun renderReportHtml(
                 <div class="benchmark-item">
                     <div class="benchmark-header">
                         <div><h3 class="benchmark-name">${entry.displayName}</h3></div>
-                        <span class="$variantClass">${entry.variantLabel}</span>
+                        <div class="badge-group">
+                            <span class="$jdkTagClass">${entry.jdkBadgeLabel}</span>
+                            <span class="$variantClass">${entry.variantLabel}</span>
+                        </div>
                     </div>
                     <div class="grid">
                         <div class="metric-card">
@@ -662,6 +778,130 @@ fun renderReportHtml(
                 chartsJs.append("makeBarChart('ramChart_$idx', 'Allocated per scan (MB)', [$labels], [${entry.ramValues.joinToString(", ")}], 'rgba(5, 150, 105, 0.6)', 'rgba(5, 150, 105, 1)', 'Allocation (MB)');\n")
             }
         }
+
+        if (group == BenchmarkGroup.JDK_COMPARISON) {
+            groupEntries.groupBy { it.simpleClassName }.forEach { (_, jdkRuns) ->
+                val sortedRuns = jdkRuns.sortedBy { it.jdkVersion }
+                if (sortedRuns.size >= 2) {
+                    val baseRun = sortedRuns.first()
+                    val targetRun = sortedRuns.last()
+                    val speedComp = evaluateBaselineComparison(
+                        candidateIqr = targetRun.speedIqr,
+                        baselineIqr = baseRun.speedIqr,
+                        noiseTolerancePercent = speedNoisePercent,
+                        unit = " ms",
+                        lowerLabel = "FASTER",
+                        higherLabel = "SLOWER"
+                    )
+                    val ramComp = evaluateBaselineComparison(
+                        candidateIqr = targetRun.ramIqr,
+                        baselineIqr = baseRun.ramIqr,
+                        noiseTolerancePercent = ramNoisePercent,
+                        unit = " MB",
+                        lowerLabel = "LOWER",
+                        higherLabel = "HIGHER"
+                    )
+                    val speedDeltaAbs = Math.abs(speedComp.delta)
+                    val speedPctAbs = Math.abs(speedComp.percent)
+                    val speedOverlaps = targetRun.speedIqr.overlaps(baseRun.speedIqr)
+                    val speedIsTie = speedPctAbs <= speedNoisePercent
+                    val speedWinner = if (baseRun.speedMedian <= targetRun.speedMedian) baseRun else targetRun
+                    val speedWinnerMmap = if (speedWinner.memoryMappingEnabled) "Memory Mapping ON" else "Memory Mapping OFF"
+                    val speedWinnerHeadline = if (speedIsTie) {
+                        "⚖️ Tie — no meaningful speed difference"
+                    } else {
+                        "🏆 JDK ${speedWinner.jdkVersion} is faster by ${speedDeltaAbs.fmt()} ms (${speedPctAbs.fmt1()}%)"
+                    }
+                    val speedWinnerSub = if (speedIsTie) {
+                        "Difference (${speedDeltaAbs.fmt()} ms / ${speedPctAbs.fmt1()}%) is within ±${speedNoisePercent.fmt1()}% noise"
+                    } else {
+                        "Winner: JDK ${speedWinner.jdkVersion} ($speedWinnerMmap)"
+                    }
+                    val (speedConfidenceClass, speedConfidenceText) = when {
+                        speedIsTie -> "diff-neutral" to "➖ Within ±${speedNoisePercent.fmt1()}% noise"
+                        !speedOverlaps -> "diff-pass" to "✅ Statistically clear (IQRs do not overlap)"
+                        else -> "diff-possible-fail" to "⚠️ Possible difference (IQRs overlap)"
+                    }
+
+                    val ramDeltaAbs = Math.abs(ramComp.delta)
+                    val ramPctAbs = Math.abs(ramComp.percent)
+                    val ramOverlaps = targetRun.ramIqr.overlaps(baseRun.ramIqr)
+                    val ramIsTie = ramPctAbs <= ramNoisePercent
+                    val ramWinner = if (baseRun.ramMedian <= targetRun.ramMedian) baseRun else targetRun
+                    val ramWinnerMmap = if (ramWinner.memoryMappingEnabled) "Memory Mapping ON" else "Memory Mapping OFF"
+                    val ramWinnerHeadline = if (ramIsTie) {
+                        "⚖️ Tie — no meaningful memory difference"
+                    } else {
+                        "🏆 JDK ${ramWinner.jdkVersion} allocates ${ramDeltaAbs.fmt()} MB less (${ramPctAbs.fmt1()}%)"
+                    }
+                    val ramWinnerSub = if (ramIsTie) {
+                        "Difference (${ramDeltaAbs.fmt()} MB / ${ramPctAbs.fmt1()}%) is within ±${ramNoisePercent.fmt1()}% noise"
+                    } else {
+                        "Winner: JDK ${ramWinner.jdkVersion} ($ramWinnerMmap)"
+                    }
+                    val (ramConfidenceClass, ramConfidenceText) = when {
+                        ramIsTie -> "diff-neutral" to "➖ Within ±${ramNoisePercent.fmt1()}% noise"
+                        !ramOverlaps -> "diff-pass" to "✅ Statistically clear (IQRs do not overlap)"
+                        else -> "diff-possible-fail" to "⚠️ Possible difference (IQRs overlap)"
+                    }
+
+                    val baseSpeedRowClass = if (!speedIsTie && speedWinner == baseRun) "jdk-compare-row winner" else "jdk-compare-row"
+                    val targetSpeedRowClass = if (!speedIsTie && speedWinner == targetRun) "jdk-compare-row winner" else "jdk-compare-row"
+                    val baseRamRowClass = if (!ramIsTie && ramWinner == baseRun) "jdk-compare-row winner" else "jdk-compare-row"
+                    val targetRamRowClass = if (!ramIsTie && ramWinner == targetRun) "jdk-compare-row winner" else "jdk-compare-row"
+
+                    sectionsHtml.append(
+                        """
+                        <div class="jdk-diff-summary">
+                            <div class="jdk-diff-header">
+                                <h3>📊 Comparison Summary: JDK ${baseRun.jdkVersion} vs. JDK ${targetRun.jdkVersion}</h3>
+                                <span class="jdk-diff-subtitle">${baseRun.displayName}</span>
+                            </div>
+                            <div class="grid">
+                                <div class="metric-card">
+                                    <h4>⚡ Execution Speed</h4>
+                                    <div class="metric-summary">
+                                        <div class="winner-headline">$speedWinnerHeadline</div>
+                                        <div class="winner-sub">$speedWinnerSub</div>
+                                        <div class="diff-tag $speedConfidenceClass">$speedConfidenceText</div>
+                                        <div class="jdk-compare-table">
+                                            <div class="$baseSpeedRowClass">
+                                                <span class="jdk-compare-label">JDK ${baseRun.jdkVersion} (${if (baseRun.memoryMappingEnabled) "MMap ON" else "MMap OFF"})</span>
+                                                <span class="jdk-compare-val"><strong>${baseRun.speedMedian.fmt()} ms</strong> <span class="jdk-compare-iqr">IQR [${baseRun.speedIqr.q1.fmt()}..${baseRun.speedIqr.q3.fmt()}]</span></span>
+                                            </div>
+                                            <div class="$targetSpeedRowClass">
+                                                <span class="jdk-compare-label">JDK ${targetRun.jdkVersion} (${if (targetRun.memoryMappingEnabled) "MMap ON" else "MMap OFF"})</span>
+                                                <span class="jdk-compare-val"><strong>${targetRun.speedMedian.fmt()} ms</strong> <span class="jdk-compare-iqr">IQR [${targetRun.speedIqr.q1.fmt()}..${targetRun.speedIqr.q3.fmt()}]</span></span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="metric-card">
+                                    <h4>💾 Allocated Memory per scan</h4>
+                                    <div class="metric-summary">
+                                        <div class="winner-headline">$ramWinnerHeadline</div>
+                                        <div class="winner-sub">$ramWinnerSub</div>
+                                        <div class="diff-tag $ramConfidenceClass">$ramConfidenceText</div>
+                                        <div class="jdk-compare-table">
+                                            <div class="$baseRamRowClass">
+                                                <span class="jdk-compare-label">JDK ${baseRun.jdkVersion} (${if (baseRun.memoryMappingEnabled) "MMap ON" else "MMap OFF"})</span>
+                                                <span class="jdk-compare-val"><strong>${baseRun.ramMedian.fmt()} MB</strong> <span class="jdk-compare-iqr">IQR [${baseRun.ramIqr.q1.fmt()}..${baseRun.ramIqr.q3.fmt()}]</span></span>
+                                            </div>
+                                            <div class="$targetRamRowClass">
+                                                <span class="jdk-compare-label">JDK ${targetRun.jdkVersion} (${if (targetRun.memoryMappingEnabled) "MMap ON" else "MMap OFF"})</span>
+                                                <span class="jdk-compare-val"><strong>${targetRun.ramMedian.fmt()} MB</strong> <span class="jdk-compare-iqr">IQR [${targetRun.ramIqr.q1.fmt()}..${targetRun.ramIqr.q3.fmt()}]</span></span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        """.trimIndent()
+                    ).append("\n")
+                }
+            }
+        }
+
         sectionsHtml.append("</section>\n")
     }
 
@@ -703,14 +943,32 @@ fun renderReportHtml(
             .filter-btn.active { background: #2563eb; color: white; border-color: #2563eb; }
             .benchmark-group-section { margin-top: 32px; margin-bottom: 36px; border-radius: 16px; border-top: 4px solid #2563eb; }
             .benchmark-group-section.group-main-source-set { border-top-color: #059669; }
+            .benchmark-group-section.group-jdk-comparison { border-top-color: #d97706; }
+            .jdk-diff-summary { margin-top: 36px; padding-top: 28px; border-top: 2px solid #fde68a; }
+            .jdk-diff-header { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+            .jdk-diff-header h3 { margin: 0; font-size: 16px; font-weight: 700; color: #92400e; }
+            .jdk-diff-subtitle { font-size: 12px; color: #64748b; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+            .diff-headline { font-size: 20px; font-weight: 800; color: #0f172a; margin-top: 6px; letter-spacing: -0.3px; }
+            .diff-delta { font-size: 13px; color: #334155; margin-top: 4px; }
+            .winner-headline { font-size: 18px; font-weight: 800; color: #0f172a; margin-top: 4px; line-height: 1.3; }
+            .winner-sub { font-size: 12px; color: #475569; margin-top: 4px; font-weight: 600; }
+            .jdk-compare-table { margin-top: 14px; display: flex; flex-direction: column; gap: 6px; }
+            .jdk-compare-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; padding: 8px 10px; border-radius: 8px; background: #ffffff; border: 1px solid #e2e8f0; font-size: 12px; }
+            .jdk-compare-row.winner { background: #ecfdf5; border-color: #a7f3d0; }
+            .jdk-compare-label { font-weight: 600; color: #334155; }
+            .jdk-compare-val { color: #0f172a; }
+            .jdk-compare-iqr { color: #64748b; font-size: 11px; margin-left: 4px; }
             .group-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; padding-bottom: 18px; border-bottom: 1px solid #e2e8f0; margin-bottom: 24px; }
             .group-title { margin: 0; font-size: 20px; font-weight: 700; color: #0f172a; }
             .group-desc { margin-top: 4px; font-size: 13px; color: #64748b; }
             .group-count-badge { background: #f1f5f9; color: #334155; font-size: 12px; font-weight: 600; padding: 4px 12px; border-radius: 9999px; border: 1px solid #e2e8f0; }
             .benchmark-item { margin-bottom: 8px; }
             .benchmark-item + .benchmark-item { margin-top: 36px; padding-top: 28px; border-top: 1px dashed #cbd5e1; }
-            .benchmark-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+            .benchmark-header { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-bottom: 18px; }
             .benchmark-name { margin: 0; font-size: 17px; font-weight: 700; color: #0f172a; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+            .badge-group { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+            .jdk-tag { display: inline-block; font-size: 12px; font-weight: 600; padding: 4px 12px; border-radius: 9999px; background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
+            .jdk-tag.jdk-no-mmap { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
             .variant-tag { display: inline-block; font-size: 12px; font-weight: 600; padding: 4px 12px; border-radius: 9999px; background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
             .variant-tag.variant-iteration { background: #f3e8ff; color: #6b21a8; border-color: #d8b4fe; }
             .metric-card { background: #f8fafc; padding: 20px; border-radius: 12px; border: 1px solid #e2e8f0; display: flex; flex-direction: column; justify-content: space-between; margin-bottom: 0; transition: box-shadow 0.2s ease; }
@@ -800,8 +1058,8 @@ fun ensureLocalChartJs(reportsDir: File) {
     }
 }
 
-fun buildHtmlReportFile(reportsDir: File, jsonFile: File) {
-    val entries = parseBenchmarkEntries(jsonFile.readText(), reportsDir)
+fun buildHtmlReportFile(reportsDir: File) {
+    val entries = loadAllRunEntries(reportsDir)
     val (baselineMeta, baselineMap) = loadBaselineEntries()
     ensureLocalChartJs(reportsDir)
     val chartJsScriptSrc = if (File(reportsDir, "chart.js").exists()) "chart.js" else "https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"
@@ -813,13 +1071,12 @@ fun buildHtmlReportFile(reportsDir: File, jsonFile: File) {
     println("\n=======================================================")
     println("📊 Local HTML Benchmark Report generated at:\nfile://${mainReport.absolutePath}")
 
-    BenchmarkGroup.values().forEach { group ->
-        if (entries.any { it.group == group }) {
-            val groupReport = File(reportsDir, group.reportFileName).apply {
-                writeText(renderReportHtml(entries, chartJsScriptSrc, group.reportTitle, filterGroupId = group.id, baselineMap = baselineMap, baselineMeta = baselineMeta))
-            }
-            println("file://${groupReport.absolutePath}")
+    val sections = buildReportSections(entries)
+    sections.forEach { (group, _) ->
+        val groupReport = File(reportsDir, group.reportFileName).apply {
+            writeText(renderReportHtml(entries, chartJsScriptSrc, group.reportTitle, filterGroupId = group.id, baselineMap = baselineMap, baselineMeta = baselineMeta))
         }
+        println("file://${groupReport.absolutePath}")
     }
     println("=======================================================\n")
 }

@@ -98,4 +98,20 @@ dependencies {
     runtimeOnly(files(rootProject.file("custompreviews/build/tmp/kotlin-classes/debug")))
 }
 
+val runtimeJdkVersion = (project.findProperty("runtimeJdkVersion") as String?)
+    ?.trim()
+    ?.takeIf { it.isNotEmpty() }
+    ?.toInt()
+
+if (runtimeJdkVersion != null) {
+    val runtimeLauncher = javaToolchains.launcherFor {
+        languageVersion.set(JavaLanguageVersion.of(runtimeJdkVersion))
+    }
+    afterEvaluate {
+        tasks.named<JavaExec>("mainBenchmark").configure {
+            javaLauncher.set(runtimeLauncher)
+        }
+    }
+}
+
 apply(from = "benchmark-reporter.gradle.kts")

@@ -33,7 +33,7 @@ abstract class BaseRamUsageBenchmark {
     fun setupIteration() {
         val mxBean = ManagementFactory.getThreadMXBean()
         val threadMXBean = mxBean as? com.sun.management.ThreadMXBean
-        bytesBeforeIteration = threadMXBean?.getThreadAllocatedBytes(Thread.currentThread().id) ?: 0L
+        bytesBeforeIteration = threadMXBean?.currentThreadAllocatedBytes ?: 0L
         scansInIteration = 0L
     }
 
@@ -41,7 +41,7 @@ abstract class BaseRamUsageBenchmark {
     fun tearDownIteration() {
         val mxBean = ManagementFactory.getThreadMXBean()
         val threadMXBean = mxBean as? com.sun.management.ThreadMXBean
-        val bytesAfterIteration = threadMXBean?.getThreadAllocatedBytes(Thread.currentThread().id) ?: 0L
+        val bytesAfterIteration = threadMXBean?.currentThreadAllocatedBytes ?: 0L
 
         if (bytesBeforeIteration > 0L && bytesAfterIteration > 0L && scansInIteration > 0L) {
             val allocatedMbPerIteration = (bytesAfterIteration - bytesBeforeIteration) / (1024.0 * 1024.0)
