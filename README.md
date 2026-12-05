@@ -307,12 +307,6 @@ You can use `ScanResultDumper` inside a custom Gradle task to pre-scan your prev
 - **Instrumentation screenshot tests**: Required so the scan result is packaged into `androidTest` assets and always up-to-date before tests run (see [Instrumentation Screenshot Tests](#instrumentation-screenshot-tests)).
 - **JVM screenshot tests**: Optional optimization to reuse previously scanned data via `scanFile(jsonFile)` instead of scanning on every test run.
 
-> [!WARNING]
-> **Known issue ([#182](https://github.com/sergio-sastre/ComposablePreviewScanner/issues/182)):** `ScanResultDumper` currently requires running Gradle with **JDK < 24** (e.g. JDK 21) because ClassGraph's `enableMemoryMapping()` is not supported on Java 24+. Until this is fixed, if your environment uses JDK 24+ (such as newer Android Studio versions), run your dump task with JDK 21:
-> ```bash
-> JAVA_HOME=$(/usr/libexec/java_home -v 21) ./gradlew :mymodule:dumpPreviews
-> ```
-
 Add the following to your module's `build.gradle.kts`:
 
 ```kotlin
