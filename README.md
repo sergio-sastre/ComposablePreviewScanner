@@ -303,6 +303,8 @@ To generate these scan result files, see [Dumping Scan Results in a Gradle Task]
 > [!NOTE]
 > Available since version **0.11.0**. If you are using an earlier version, use the unit test alternative below.
 
+You can find an [executable example here](https://github.com/sergio-sastre/Android-screenshot-testing-playground/blob/master/gradle/dump-previews.gradle).
+
 You can use `ScanResultDumper` inside a custom Gradle task to pre-scan your previews and dump the result into `.json` files:
 - **Instrumentation screenshot tests**: Required so the scan result is packaged into `androidTest` assets and always up-to-date before tests run (see [Instrumentation Screenshot Tests](#instrumentation-screenshot-tests)).
 - **JVM screenshot tests**: Optional optimization to reuse previously scanned data via `scanFile(jsonFile)` instead of scanning on every test run.
